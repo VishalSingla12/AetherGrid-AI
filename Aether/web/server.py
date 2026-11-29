@@ -4,14 +4,16 @@ Zero-dependency high-performance server providing real-time OpenStreetMap visual
 dynamic routing APIs, disruption controls, and algorithmic comparison telemetry.
 """
 
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import HTTPServer, BaseHTTPRequestHandler, ThreadingHTTPServer
+import collections
 import json
 import math
 import os
 import sys
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import parse_qs, urlparse
 
 from Aether.core.graph import DirectedGraph, TerrainType
 from Aether.core.pricing import CostModelParameters, calculate_edge_cost
@@ -26,6 +28,7 @@ from Aether.core.traversal import (
     find_shortest_path_weighted,
     RouteResult,
 )
+from Aether.web.live_sim import LiveSimulationController
 
 
 class SimulationStateManager:
@@ -43,6 +46,9 @@ class SimulationStateManager:
         self.start_node: int = 0
         self.goal_node: int = len(self.graph.nodes) - 1
         self._ensure_valid_mission_endpoints()
+
+        # Phase C Live Multi-Agent Simulation Controller
+        self.live_sim = LiveSimulationController(self.graph)
 
     def _load_graph(self, map_type: str) -> DirectedGraph:
         map_type = map_type.lower()
@@ -77,12 +83,15 @@ class SimulationStateManager:
             self.goal_node = nodes[min(len(nodes) - 1, max(1, dest_idx))]
 
     def switch_map(self, map_type: str) -> Dict[str, Any]:
+        if hasattr(self, "live_sim") and self.live_sim is not None:
+            self.live_sim.stop()
         with self.lock:
             self.map_name = map_type
             self.graph = self._load_graph(map_type)
             self.congestion_mgr = CongestionManager(self.graph)
             self.hazard_mgr = HazardManager(self.graph)
             self._ensure_valid_mission_endpoints()
+            self.live_sim = LiveSimulationController(self.graph)
             return {
                 "name": self.graph.name,
                 "num_nodes": self.graph.num_nodes,
@@ -486,12 +495,12 @@ class SimulationStateManager:
             return sts
 
         # Forward propagation from v
-        q_fwd: List[Tuple[int, float]] = [(v, 0.0)]
+        q_fwd = collections.deque([(v, 0.0)])
         seen_fwd: Set[int] = {u, v}
         while q_fwd:
-            curr, cum_dist = q_fwd.pop(0)
+            curr, cum_dist = q_fwd.popleft()
             streets = _node_streets(curr)
-            if len(streets) > 1 and curr != v:
+            if len(streets) > 1:
                 continue
             if cum_dist >= max_meters:
                 continue
@@ -507,12 +516,12 @@ class SimulationStateManager:
                         q_fwd.append((nxt_v, cum_dist + nxt_e.length_meters))
 
         # Backward propagation from u
-        q_bwd: List[Tuple[int, float]] = [(u, 0.0)]
+        q_bwd = collections.deque([(u, 0.0)])
         seen_bwd: Set[int] = {u, v}
         while q_bwd:
-            curr, cum_dist = q_bwd.pop(0)
+            curr, cum_dist = q_bwd.popleft()
             streets = _node_streets(curr)
-            if len(streets) > 1 and curr != u:
+            if len(streets) > 1:
                 continue
             if cum_dist >= max_meters:
                 continue
@@ -547,13 +556,7 @@ class SimulationStateManager:
                 is_open = False
             else:
                 for cu, cv in block:
-                    self.graph.reopen_edge(cu, cv)
-                    if (cu, cv) in self.hazard_mgr.active_closures:
-                        del self.hazard_mgr.active_closures[(cu, cv)]
-                    if self.graph.get_edge(cv, cu):
-                        self.graph.reopen_edge(cv, cu)
-                        if (cv, cu) in self.hazard_mgr.active_closures:
-                            del self.hazard_mgr.active_closures[(cv, cu)]
+                    self.hazard_mgr.reopen_edge(cu, cv, bidirectional=True)
                 is_open = True
 
             return {
@@ -600,6 +603,8 @@ class SimulationStateManager:
             }
             w_type = w_map.get(weather_str.lower(), WeatherType.CLEAR)
             self.weather_mgr.set_weather(w_type)
+            if hasattr(self, "live_sim") and self.live_sim is not None:
+                self.live_sim.set_weather(w_type)
             return {
                 "weather": w_type.name,
                 "multiplier": w_type.multiplier,
@@ -613,23 +618,20 @@ class SimulationStateManager:
                 "34th", "42nd", "canal", "lexington", "2nd avenue", "second avenue"
             )
             affected_count = 0
+            surge_factor = max(1, delta_vehicles) / 50.0
             for edge in self.graph.get_all_edges():
                 st = (getattr(edge, "street_name", None) or edge.closure_reason or "").lower()
                 if any(b in st for b in rush_bottlenecks):
-                    edge.congestion = 0.92
-                    edge.occupancy = int(edge.capacity * 1.85)
+                    edge.occupancy = int(edge.capacity * min(2.5, 1.85 * surge_factor))
                     affected_count += 1
                 elif edge.terrain in (TerrainType.HIGHWAY, TerrainType.ARTERIAL):
                     if (edge.u + edge.v) % 3 == 0:
-                        edge.congestion = 0.80
-                        edge.occupancy = int(edge.capacity * 1.3)
+                        edge.occupancy = int(edge.capacity * min(2.0, 1.30 * surge_factor))
                         affected_count += 1
                     else:
-                        edge.congestion = 0.22
-                        edge.occupancy = int(edge.capacity * 0.3)
+                        edge.occupancy = int(edge.capacity * min(1.0, 0.30 * surge_factor))
                 else:
-                    edge.congestion = 0.10
-                    edge.occupancy = int(edge.capacity * 0.15)
+                    edge.occupancy = int(edge.capacity * min(1.0, 0.15 * surge_factor))
             
             # Step EWMA to synchronize state
             self.congestion_mgr.step(dt=1.0)
@@ -680,8 +682,15 @@ class SimulationStateManager:
             }
 
 
-# Global state manager instance
-STATE = SimulationStateManager(default_map="manhattan_large")
+# Global state manager instance (lazily initialized to avoid import-time map loading)
+STATE: Optional[SimulationStateManager] = None
+
+
+def get_state() -> SimulationStateManager:
+    global STATE
+    if STATE is None:
+        STATE = SimulationStateManager(default_map="manhattan_large")
+    return STATE
 
 
 class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -706,6 +715,7 @@ class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
         self._set_headers()
 
     def do_GET(self):
+        state = get_state()
         parsed_path = self.path.split("?")[0]
 
         if parsed_path in ("/", "/index.html"):
@@ -721,21 +731,21 @@ class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
             return
 
         elif parsed_path == "/api/network":
-            payload = STATE.get_network_payload()
+            payload = state.get_network_payload()
             self._set_headers()
             self.wfile.write(json.dumps(payload).encode("utf-8"))
             return
 
         elif parsed_path == "/api/status":
-            con = STATE.congestion_mgr.get_network_statistics()
+            con = state.congestion_mgr.get_network_statistics()
             data = {
-                "map": STATE.graph.name,
-                "num_nodes": STATE.graph.num_nodes,
-                "num_edges": STATE.graph.num_edges,
-                "weather": STATE.weather_mgr.current_weather.name,
-                "weather_multiplier": STATE.weather_mgr.multiplier,
-                "active_closures": len(STATE.graph.closed_edges),
-                "active_hazards": len(STATE.hazard_mgr.active_hazards),
+                "map": state.graph.name,
+                "num_nodes": state.graph.num_nodes,
+                "num_edges": state.graph.num_edges,
+                "weather": state.weather_mgr.current_weather.name,
+                "weather_multiplier": state.weather_mgr.multiplier,
+                "active_closures": len(state.graph.closed_edges),
+                "active_hazards": len(state.hazard_mgr.active_hazards),
                 "mean_congestion": round(con["mean_congestion"], 3),
             }
             self._set_headers()
@@ -743,16 +753,74 @@ class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
             return
 
         elif parsed_path == "/api/edges_status":
-            payload = STATE.get_edges_status()
+            payload = state.get_edges_status()
             self._set_headers()
             self.wfile.write(json.dumps(payload).encode("utf-8"))
             return
+
+        elif parsed_path == "/api/sim/state":
+            payload = state.live_sim.get_keyframe()
+            self._set_headers()
+            self.wfile.write(json.dumps(payload).encode("utf-8"))
+            return
+
+        elif parsed_path == "/api/sim/diff":
+            qs = parse_qs(urlparse(self.path).query)
+            try:
+                since_seq = int(qs.get("since_seq", ["0"])[0])
+            except ValueError:
+                since_seq = 0
+            payload = state.live_sim.get_diff(since_seq)
+            self._set_headers()
+            self.wfile.write(json.dumps(payload).encode("utf-8"))
+            return
+
+        elif parsed_path == "/api/sim/inspect":
+            qs = parse_qs(urlparse(self.path).query)
+            kind = qs.get("kind", ["agent"])[0]
+            entity_id = qs.get("id", ["0"])[0]
+            payload = state.live_sim.inspect_entity(kind, entity_id)
+            self._set_headers()
+            self.wfile.write(json.dumps(payload).encode("utf-8"))
+            return
+
+        elif parsed_path == "/api/sim/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            try:
+                kf = state.live_sim.get_keyframe()
+                last_seq = kf["seq"]
+                self.wfile.write(f"event: keyframe\ndata: {json.dumps(kf)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+                idle_ticks = 0
+                while True:
+                    time.sleep(0.1)
+                    diff = state.live_sim.get_diff(last_seq)
+                    if diff["type"] in ("delta", "keyframe"):
+                        last_seq = diff["seq"]
+                        ev_name = diff["type"]
+                        self.wfile.write(f"event: {ev_name}\ndata: {json.dumps(diff)}\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        idle_ticks = 0
+                    else:
+                        idle_ticks += 1
+                        if idle_ticks >= 20:
+                            self.wfile.write(b": keepalive\n\n")
+                            self.wfile.flush()
+                            idle_ticks = 0
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                return
 
         else:
             self._set_headers("text/plain", 404)
             self.wfile.write(b"Resource not found.")
 
     def do_POST(self):
+        state = get_state()
         content_len = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else "{}"
         try:
@@ -763,27 +831,27 @@ class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
         parsed_path = self.path.split("?")[0]
 
         if parsed_path == "/api/route":
-            start_id = req_data.get("start_id", STATE.start_node)
-            goal_id = req_data.get("goal_id", STATE.goal_node)
+            start_id = req_data.get("start_id", state.start_node)
+            goal_id = req_data.get("goal_id", state.goal_node)
             algorithm = req_data.get("algorithm", "bi_astar")
             is_siren = req_data.get("is_siren", False)
 
-            res = STATE.compute_route(start_id, goal_id, algorithm=algorithm, is_siren=is_siren)
+            res = state.compute_route(start_id, goal_id, algorithm=algorithm, is_siren=is_siren)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/compare_routes":
-            start_id = req_data.get("start_id", STATE.start_node)
-            goal_id = req_data.get("goal_id", STATE.goal_node)
+            start_id = req_data.get("start_id", state.start_node)
+            goal_id = req_data.get("goal_id", state.goal_node)
 
-            res = STATE.compare_all_algorithms(start_id, goal_id)
+            res = state.compare_all_algorithms(start_id, goal_id)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/closure":
             u = int(req_data.get("u", 0))
             v = int(req_data.get("v", 1))
-            res = STATE.toggle_closure(u, v)
+            res = state.toggle_closure(u, v)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
@@ -791,30 +859,113 @@ class AetherHTTPRequestHandler(BaseHTTPRequestHandler):
             u = int(req_data.get("u", 0))
             v = int(req_data.get("v", 1))
             penalty = float(req_data.get("penalty", 45.0))
-            res = STATE.inject_hazard(u, v, penalty_beta=penalty)
+            res = state.inject_hazard(u, v, penalty_beta=penalty)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/weather":
             w_str = req_data.get("weather", "clear")
-            res = STATE.set_weather(w_str)
+            res = state.set_weather(w_str)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/traffic_surge":
             delta = int(req_data.get("delta", 35))
-            res = STATE.inject_traffic_surge(delta)
+            res = state.inject_traffic_surge(delta)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/reset":
-            res = STATE.reset_disruptions()
+            res = state.reset_disruptions()
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
         elif parsed_path == "/api/load_map":
             map_name = req_data.get("map", "manhattan_large")
-            res = STATE.switch_map(map_name)
+            res = state.switch_map(map_name)
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/start":
+            speed = float(req_data.get("speed", 5.0))
+            res = state.live_sim.start(speed_multiplier=speed)
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/pause":
+            res = state.live_sim.pause()
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/step":
+            ticks = int(req_data.get("ticks", 1))
+            res = state.live_sim.step_ticks(n=ticks)
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/reset":
+            res = state.live_sim.configure_and_reset(
+                seed=int(req_data.get("seed", state.live_sim.seed)),
+                strategy=str(req_data.get("strategy", state.live_sim.strategy)),
+                fleet_size=int(req_data.get("fleet_size", state.live_sim.fleet_size)),
+                horizon_s=float(req_data.get("horizon_s", state.live_sim.horizon_s)),
+                lambda_0_per_hour=float(req_data.get("lambda_0_per_hour", state.live_sim.lambda_0_per_hour)),
+            )
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/strategy":
+            strategy = str(req_data.get("strategy", "hungarian"))
+            res = state.live_sim.set_strategy(strategy)
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/speed":
+            speed = float(req_data.get("speed", 5.0))
+            res = state.live_sim.set_speed(speed)
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/disrupt":
+            dtype = str(req_data.get("type", "rush_surge")).lower()
+            if dtype == "closure":
+                res = state.live_sim.inject_closure(
+                    int(req_data.get("u", 0)),
+                    int(req_data.get("v", 1)),
+                    reason=str(req_data.get("reason", "Live Closure")),
+                    duration_s=float(req_data.get("duration_s", 600.0)),
+                )
+            elif dtype == "reopen":
+                res = state.live_sim.reopen_closure(
+                    int(req_data.get("u", 0)),
+                    int(req_data.get("v", 1)),
+                )
+            elif dtype == "hazard":
+                res = state.live_sim.inject_hazard(
+                    int(req_data.get("u", 0)),
+                    int(req_data.get("v", 1)),
+                    penalty_beta=float(req_data.get("penalty_beta", 60.0)),
+                    duration_s=float(req_data.get("duration_s", 300.0)),
+                )
+            elif dtype == "weather":
+                w_map = {
+                    "clear": WeatherType.CLEAR,
+                    "rain": WeatherType.RAIN,
+                    "fog": WeatherType.FOG,
+                    "snow": WeatherType.SNOW,
+                }
+                w_type = w_map.get(str(req_data.get("weather", "clear")).lower(), WeatherType.CLEAR)
+                state.weather_mgr.set_weather(w_type)
+                res = state.live_sim.set_weather(w_type)
+            else:
+                res = state.live_sim.inject_rush_surge(extra_calls=int(req_data.get("extra_calls", 4)))
+            self._set_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+
+        elif parsed_path == "/api/sim/benchmark_compare":
+            seeds = req_data.get("seeds", [1, 2, 3])
+            horizon_s = float(req_data.get("horizon_s", 900.0))
+            res = state.live_sim.run_quick_compare(seeds=[int(s) for s in seeds], horizon_s=horizon_s)
             self._set_headers()
             self.wfile.write(json.dumps(res).encode("utf-8"))
 
@@ -828,13 +979,13 @@ def start_mission_control_server(
     host: str = "0.0.0.0",
     initial_map: str = "manhattan_large",
     block: bool = True,
-) -> HTTPServer:
+) -> ThreadingHTTPServer:
     """Instantiates and launches the Aether Mission Control web server."""
     global STATE
     STATE = SimulationStateManager(default_map=initial_map)
 
     server_address = (host, port)
-    httpd = HTTPServer(server_address, AetherHTTPRequestHandler)
+    httpd = ThreadingHTTPServer(server_address, AetherHTTPRequestHandler)
 
     print(f"\n" + "=" * 76)
     print(f"  AETHERGRID-AI MISSION CONTROL & OPENSTREETMAP VISUALIZATION SERVER")

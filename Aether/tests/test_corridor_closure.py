@@ -182,7 +182,7 @@ class TestHazMatExposureEvaluation(unittest.TestCase):
             # Mark all 9 micro-segments as hazardous
             edge = g.get_edge(i, i + 1)
             edge.is_hazard = True
-            edge.hazard_penalty_beta = 45.0
+            edge.hazard_penalty_seconds = 45.0
 
         self.mgr.graph = g
         res = self.mgr._evaluate_hazmat_exposure(edges)
@@ -218,7 +218,7 @@ class TestHazMatExposureEvaluation(unittest.TestCase):
         for u, v in [(0, 1), (1, 2), (3, 4), (4, 5)]:
             e = g.get_edge(u, v)
             e.is_hazard = True
-            e.hazard_penalty_beta = 45.0
+            e.hazard_penalty_seconds = 45.0
 
         self.mgr.graph = g
         edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)]
@@ -269,6 +269,90 @@ class TestHazMatExposureEvaluation(unittest.TestCase):
         self.assertEqual(res["severity_code"], 3)
         self.assertEqual(res["severity_level"], "LEVEL 3 (CRITICAL BIOHAZARD HOT ZONE)")
         self.assertIn("Level A PPE", res["ppe_gear"])
+
+    def test_bidirectional_exact_optimality_regression(self):
+        """Regression test 1: Bidirectional A* exact equality vs Dijkstra."""
+        import random
+        # 1. 5-node tight highway graph
+        g5 = DirectedGraph("Tight5")
+        for i in range(5):
+            g5.add_node(i, x=float(i * 100), y=0.0)
+        g5.add_edge(0, 1, length_meters=100.0, terrain=TerrainType.HIGHWAY, bidirectional=True)
+        g5.add_edge(1, 2, length_meters=100.0, terrain=TerrainType.HIGHWAY, bidirectional=True)
+        g5.add_edge(2, 3, length_meters=100.0, terrain=TerrainType.HIGHWAY, bidirectional=True)
+        g5.add_edge(3, 4, length_meters=100.0, terrain=TerrainType.HIGHWAY, bidirectional=True)
+        # Detour with lower speed
+        g5.add_edge(0, 2, length_meters=250.0, terrain=TerrainType.URBAN, bidirectional=True)
+        g5.add_edge(2, 4, length_meters=250.0, terrain=TerrainType.URBAN, bidirectional=True)
+
+        res_d = find_shortest_path_dijkstra(g5, 0, 4)
+        res_bi = find_shortest_path_bidirectional(g5, 0, 4)
+        self.assertTrue(res_d.success)
+        self.assertTrue(res_bi.success)
+        self.assertAlmostEqual(res_bi.total_cost_seconds, res_d.total_cost_seconds, places=5)
+        self.assertEqual(res_bi.path, res_d.path)
+
+        # 2. 100-query random highway grid
+        grid = DirectedGraph.generate_grid_network(rows=8, cols=8, spacing_meters=100.0, highway_rows=[2, 5], highway_cols=[2, 5])
+        rng = random.Random(42)
+        node_ids = list(grid.nodes.keys())
+        for _ in range(100):
+            u = rng.choice(node_ids)
+            v = rng.choice(node_ids)
+            r_d = find_shortest_path_dijkstra(grid, u, v)
+            r_bi = find_shortest_path_bidirectional(grid, u, v)
+            self.assertEqual(r_d.success, r_bi.success)
+            if r_d.success:
+                self.assertAlmostEqual(r_bi.total_cost_seconds, r_d.total_cost_seconds, places=4)
+
+    def test_pricing_weather_monotonicity_and_hazard_zero(self):
+        """Regression test 2: pricing weather monotonicity and zero hazard penalty."""
+        from Aether.core.pricing import calculate_edge_cost
+        g = DirectedGraph("MonotonicCity")
+        g.add_node(0, x=0.0, y=0.0)
+        g.add_node(1, x=100.0, y=0.0)
+        e_hwy = g.add_edge(0, 1, length_meters=100.0, terrain=TerrainType.HIGHWAY, street_name="Highway 1")
+
+        cost_clear = calculate_edge_cost(e_hwy, weather_multiplier=1.0)
+        cost_slight = calculate_edge_cost(e_hwy, weather_multiplier=1.10)
+        cost_rain = calculate_edge_cost(e_hwy, weather_multiplier=1.22)
+        cost_fog = calculate_edge_cost(e_hwy, weather_multiplier=1.45)
+
+        # omega=1.10 must NOT jump to 1.85x Fog penalty
+        self.assertLess(cost_slight, cost_fog)
+        self.assertAlmostEqual(cost_slight, cost_clear * 1.10, places=4)
+
+        # hazard_penalty_seconds=0.0 must add 0.0s, not default 45.0s
+        e_hwy.is_hazard = True
+        e_hwy.hazard_penalty_seconds = 0.0
+        cost_zero_hazard = calculate_edge_cost(e_hwy, weather_multiplier=1.0)
+        self.assertAlmostEqual(cost_zero_hazard, cost_clear, places=5)
+
+    def test_corridor_block_stops_at_four_way_intersection(self):
+        """Regression test 3: get_corridor_block() stops at 4-way named intersection."""
+        g = DirectedGraph("Grid4Way")
+        # Node 0 -(Main St)-> Node 1 -(Main St)-> Node 2
+        # At Node 1, Cross St intersects: Node 3 -(Cross St)-> Node 1 -(Cross St)-> Node 4
+        for i, (x, y) in enumerate([(0, 100), (100, 100), (200, 100), (100, 0), (100, 200)]):
+            g.add_node(i, x=float(x), y=float(y))
+        g.add_edge(0, 1, length_meters=100.0, street_name="Main Street", bidirectional=True)
+        g.add_edge(1, 2, length_meters=100.0, street_name="Main Street", bidirectional=True)
+        g.add_edge(3, 1, length_meters=100.0, street_name="Cross Street", bidirectional=True)
+        g.add_edge(1, 4, length_meters=100.0, street_name="Cross Street", bidirectional=True)
+
+        mgr = SimulationStateManager(default_map="grid16")
+        mgr.graph = g
+        mgr.hazard_mgr = HazardManager(g)
+
+        # Clicking (0, 1) should include (0, 1) and (1, 0) but STOP at intersection Node 1 without including (1, 2)
+        block = mgr.get_corridor_block(0, 1, max_meters=300.0)
+        block_set = set(block)
+        self.assertIn((0, 1), block_set)
+        self.assertIn((1, 0), block_set)
+        self.assertNotIn((1, 2), block_set)
+        self.assertNotIn((2, 1), block_set)
+        self.assertNotIn((3, 1), block_set)
+        self.assertNotIn((1, 4), block_set)
 
 
 if __name__ == "__main__":

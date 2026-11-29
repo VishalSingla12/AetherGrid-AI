@@ -984,15 +984,19 @@ html = r"""<!DOCTYPE html>
                     </div>
                     <div class="terrain-row">
                         <span>Primary Arterials &amp; Transit Spines</span>
-                        <span class="terrain-badge">&tau; = 1.15</span>
+                        <span class="terrain-badge">&tau; = 1.25</span>
                     </div>
                     <div class="terrain-row">
                         <span>Secondary Urban Local Streets</span>
-                        <span class="terrain-badge">&tau; = 1.30</span>
+                        <span class="terrain-badge">&tau; = 1.45</span>
                     </div>
                     <div class="terrain-row">
                         <span>Narrow Alleys &amp; Service Cut-Throughs</span>
-                        <span class="terrain-badge">&tau; = 1.60</span>
+                        <span class="terrain-badge">&tau; = 1.90</span>
+                    </div>
+                    <div class="terrain-row">
+                        <span>Offroad &amp; Unpaved Paths</span>
+                        <span class="terrain-badge">&tau; = 3.10</span>
                     </div>
                 </div>
             </div>
@@ -1098,59 +1102,59 @@ html = r"""<!DOCTYPE html>
                 </div>
             </div>
 
-            <!-- Slide 2: Bellman-Ford -->
+            <!-- Slide 2: Weighted A* -->
             <div class="algo-slide">
                 <div class="algo-slide-header">
-                    <div class="micro-tag cinnabar">Engine 02 // Auditor</div>
-                    <span class="algo-role-badge">Anomaly &amp; Cycle Guard</span>
+                    <div class="micro-tag cinnabar">Engine 02 // Bounded Suboptimal</div>
+                    <span class="algo-role-badge">Rapid Greedy Search</span>
                 </div>
-                <h2 class="algo-title skew-target">BELLMAN-FORD</h2>
+                <h2 class="algo-title skew-target">WEIGHTED A*</h2>
                 <div class="algo-divider"></div>
                 <div class="algo-body-grid">
                     <div class="algo-analysis">
-                        Iterative edge relaxation spanning |V|-1 passes. Employed specifically to audit dynamic cost models, detecting anomalous negative cost cycles or runaway penalty discounting in real-time pricing feeds.
+                        Greedy goal-directed heuristic search inflating the lower bound by factor &epsilon; = 2.5: f(n) = g(n) + &epsilon; &sdot; h(n). Drastically cuts node expansions and search latency during time-critical emergency pre-dispatch with provable bound cost &le; &epsilon; &sdot; cost*.
                     </div>
                     <div class="algo-telemetry-box">
                         <div class="tele-row">
                             <span class="tele-row-label">Time Complexity</span>
-                            <span class="tele-row-val">O(|V| &sdot; |E|)</span>
+                            <span class="tele-row-val">O(|E| log |V|) [Fast Pruning]</span>
                         </div>
                         <div class="tele-row">
-                            <span class="tele-row-label">Negative Edge Handling</span>
-                            <span class="tele-row-val">Robust + Cycle Detection</span>
+                            <span class="tele-row-label">Suboptimality Bound</span>
+                            <span class="tele-row-val">&le; 2.5 &times; Optimal Cost</span>
                         </div>
                         <div class="tele-row">
                             <span class="tele-row-label">Role in Aether</span>
-                            <span class="tele-row-val">Pricing Integrity Sentinel</span>
+                            <span class="tele-row-val">Rapid Pre-Dispatch Probe</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Slide 3: Floyd-Warshall -->
+            <!-- Slide 3: Bidirectional A* -->
             <div class="algo-slide">
                 <div class="algo-slide-header">
-                    <div class="micro-tag amber">Engine 03 // Matrix</div>
-                    <span class="algo-role-badge">All-Pairs Dense</span>
+                    <div class="micro-tag amber">Engine 03 // Dual-Frontier</div>
+                    <span class="algo-role-badge">Exact Optimal</span>
                 </div>
-                <h2 class="algo-title skew-target">FLOYD-WARSHALL</h2>
+                <h2 class="algo-title skew-target">BIDIRECTIONAL A*</h2>
                 <div class="algo-divider"></div>
                 <div class="algo-body-grid">
                     <div class="algo-analysis">
-                        Dynamic programming all-pairs shortest path matrix. Evaluates full cross-connectivity across isolated subgraphs and hospital depot clusters, caching distance matrices for regional emergency hubs.
+                        Simultaneous dual-frontier search expanding forward from start and backward from goal with exact termination: min(f_fwd, f_bwd) &ge; best_cost. Shrinks search space radius from R to R/2, yielding up to 4x node expansion savings on large networks.
                     </div>
                     <div class="algo-telemetry-box">
                         <div class="tele-row">
-                            <span class="tele-row-label">Time Complexity</span>
-                            <span class="tele-row-val">O(|V|<sup>3</sup>)</span>
+                            <span class="tele-row-label">Search Space Reduction</span>
+                            <span class="tele-row-val">Radius R/2 (&sim;4x fewer nodes)</span>
                         </div>
                         <div class="tele-row">
-                            <span class="tele-row-label">Matrix Footprint</span>
-                            <span class="tele-row-val">Dense |V| &times; |V|</span>
+                            <span class="tele-row-label">Optimality Guarantee</span>
+                            <span class="tele-row-val">Strictly Optimal (100%)</span>
                         </div>
                         <div class="tele-row">
                             <span class="tele-row-label">Role in Aether</span>
-                            <span class="tele-row-val">Depot Hub Static Pre-computation</span>
+                            <span class="tele-row-val">Long-Distance Transit Arteries</span>
                         </div>
                     </div>
                 </div>
@@ -1166,7 +1170,7 @@ html = r"""<!DOCTYPE html>
                 <div class="algo-divider"></div>
                 <div class="algo-body-grid">
                     <div class="algo-analysis">
-                        High-speed heuristic search using admissible Haversine Euclidean lower bounds. Confirmed unconditionally admissible (0 violations across 2,500 trials), shrinking the search space by up to 78% with P90 latency under 12ms.
+                        High-speed heuristic search using admissible Euclidean lower bounds. Confirmed unconditionally admissible (0 violations across 2,500 trials), shrinking the search space by up to 78% with P90 latency under 12ms.
                     </div>
                     <div class="algo-telemetry-box">
                         <div class="tele-row">
@@ -1175,7 +1179,7 @@ html = r"""<!DOCTYPE html>
                         </div>
                         <div class="tele-row">
                             <span class="tele-row-label">Heuristic Bound</span>
-                            <span class="tele-row-val">h(u, v) = d<sub>haversine</sub> / v<sub>max</sub></span>
+                            <span class="tele-row-val">h(u, v) = d<sub>euclidean</sub> / v<sub>max</sub></span>
                         </div>
                         <div class="tele-row">
                             <span class="tele-row-label">Admissibility Record</span>
@@ -1313,19 +1317,101 @@ html = r"""<!DOCTYPE html>
         </div>
     </section>
 
-    <!-- ACT VI: ACADEMIC DEFENSE & PHASE 01 SIGN-OFF -->
+    <!-- ACT VI: EMPIRICAL CRN VERIFICATION (k=20) & H1-H3 VERDICTS -->
+    <section class="scene-empirical" style="padding: 80px 6%; background: var(--paper-warm); border-top: 1px solid var(--border-hairline);">
+        <div style="max-width: 1180px; margin: 0 auto;">
+            <div class="micro-tag" style="margin-bottom: 12px;">Confirmatory CRN Evaluation // k = 20 Paired Seeds &bull; 58 / 58 Tests Passing</div>
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 36px; margin: 0 0 18px 0; color: var(--ink-deep);">
+                Measured Pre-Traffic vs. Post-Traffic NYC Verdicts
+            </h2>
+            <p style="font-size: 14px; line-height: 1.7; color: var(--ink-muted); max-width: 860px; margin-bottom: 28px;">
+                Evaluated on strictly disjoint train/test seeds with 6-stream <code>SeedSequence</code> CRN isolation, pure-Python Student-<em>t</em> / exact DP Wilcoxon, and Holm-Bonferroni correction (<em>m</em> = 2, &alpha; = 0.05). Real NYC profile cached offline from <strong>13,801 NYC DOT Traffic Speeds</strong> (<code>i4gi-tjb9</code>) and <strong>880 NYPD Collisions</strong> (<code>h9gi-nx95</code>, 57 severe multi-unit stranding templates).
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-bottom: 28px;">
+                <div style="padding: 18px; border: 1px solid var(--border-hairline); border-radius: 8px; background: #fff;">
+                    <div class="micro-tag" style="color: #166534;">H1 // CONFIRMED</div>
+                    <h4 style="margin: 8px 0; font-size: 17px;">(m+k)&times;(m+k) Hungarian Batching</h4>
+                    <p style="font-size: 13px; line-height: 1.6; margin: 0;">
+                        <strong>Burst:</strong> &minus;129.85 s (&minus;14.3%, <em>d<sub>z</sub></em>=&minus;1.509, <em>p</em><sub>adj</sub>=2&times;10<sup>&minus;6</sup>)<br>
+                        <strong>NYC:</strong> &minus;14.76 s (&minus;4.1%, <em>p</em><sub>adj</sub>=0.0272, SLA +3.48 pp)<br>
+                        <strong>Sweep Knee:</strong> &Delta; = 5.0 s optimal (336.29 s mean, 80.31% SLA).
+                    </p>
+                </div>
+                <div style="padding: 18px; border: 1px solid var(--border-hairline); border-radius: 8px; background: #fff;">
+                    <div class="micro-tag" style="color: #991B1B;">H2 // FALSIFIED (Honest Negative Finding)</div>
+                    <h4 style="margin: 8px 0; font-size: 17px;">Proactive Idle Repositioning</h4>
+                    <p style="font-size: 13px; line-height: 1.6; margin: 0;">
+                        <strong>v1:</strong> &minus;12.80 s but +30.67% energy (&gt;25% cap).<br>
+                        <strong>RL v2:</strong> +0.67% energy (Burst) / +5.57% (NYC, +6.97 s slower than Hungarian, beats MEXCLP by &minus;55.52 s).<br>
+                        <strong>Root Cause (L13):</strong> On-scene service self-balances without hospital sinks.
+                    </p>
+                </div>
+                <div style="padding: 18px; border: 1px solid var(--border-hairline); border-radius: 8px; background: #fff;">
+                    <div class="micro-tag" style="color: #166534;">H3 // CONFIRMED (5 / 5 Scenarios)</div>
+                    <h4 style="margin: 8px 0; font-size: 17px;">Dynamic Disruptions &amp; I1–I6</h4>
+                    <p style="font-size: 13px; line-height: 1.6; margin: 0;">
+                        Bridge closure, spatial HazMat, blizzard shift, compound burst, and mid-edge grace exit: <strong>lag &le; 1 tick</strong>, <strong>0 invariant violations</strong>, <strong>0 unserved</strong>, byte-identical SHA-256 (<code>054a929eff94272c</code>).
+                    </p>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto; background: #fff; border: 1px solid var(--border-hairline); border-radius: 8px; padding: 16px;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border-hairline);">
+                            <th style="padding: 8px;">Run (k = 20 Paired Seeds)</th>
+                            <th style="padding: 8px;">Greedy</th>
+                            <th style="padding: 8px;">Hungarian</th>
+                            <th style="padding: 8px;">Hungarian + MEXCLP</th>
+                            <th style="padding: 8px;">Hungarian + DoubleQ</th>
+                            <th style="padding: 8px;">H2 Energy Ovh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border-hairline);">
+                            <td style="padding: 8px;"><strong>Pre-Traffic v1</strong> (20 train)</td>
+                            <td style="padding: 8px;">909.37 s (56.38%)</td>
+                            <td style="padding: 8px;">779.52 s (62.03%)</td>
+                            <td style="padding: 8px;">790.60 s (60.09%)</td>
+                            <td style="padding: 8px;">766.72 s (62.47%)</td>
+                            <td style="padding: 8px;">+30.67%</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-hairline);">
+                            <td style="padding: 8px;"><strong>Pre-Traffic RL v2</strong> (60 train)</td>
+                            <td style="padding: 8px;">909.37 s (56.38%)</td>
+                            <td style="padding: 8px;">779.52 s (62.03%)</td>
+                            <td style="padding: 8px;">791.14 s (60.09%)</td>
+                            <td style="padding: 8px;">779.36 s (62.03%)</td>
+                            <td style="padding: 8px;">+0.67%</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px;"><strong>Post-Traffic Real NYC</strong> (60 train)</td>
+                            <td style="padding: 8px;">363.59 s (79.60%)</td>
+                            <td style="padding: 8px;">348.84 s (83.08%)</td>
+                            <td style="padding: 8px;">411.32 s (81.48%)</td>
+                            <td style="padding: 8px;">355.81 s (83.24%)</td>
+                            <td style="padding: 8px;">+5.57%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ACT VII: ACADEMIC DEFENSE & FULL SYSTEM SIGN-OFF -->
     <section class="scene-signoff">
         <div class="defense-card">
             <div class="defense-seal">
-                PHASE 01<br>DEFENSE<br>VERIFIED
+                58 / 58<br>TESTS<br>VERIFIED
             </div>
             
             <div class="micro-tag" style="margin-bottom: 16px;">Software Engineering Capstone // UCS503P</div>
-            <h3 class="defense-title">AetherGrid AI Architecture &amp; Theory Defense</h3>
+            <h3 class="defense-title">AetherGrid AI Architecture &amp; Empirical Defense</h3>
             <p class="defense-sub">Department of Computer Science and Engineering &bull; Thapar Institute of Engineering &amp; Technology</p>
             
             <p style="font-size: 14px; line-height: 1.7; color: var(--ink-deep);">
-                This presentation formally concludes Phase 01: Mathematical Formulation, Topological Safeguards (Invariant I1), Network Ingestion (18,912 nodes, 24,164 edges), Dynamic Pricing Physics, and Empirical Algorithmic Benchmarking.
+                Concludes Phases 01–E: Dynamic Routing (Dijkstra, A*, Weighted A*, Exact Bidirectional A*, Dynamic Entrance-Portal HPA*), Hybrid Discrete-Continuous Simulation, Mission Control 10 Hz Live Streaming, and Paired CRN Hypothesis Verification (H1 &amp; H3 Confirmed, H2 Honestly Falsified).
             </p>
 
             <div class="defense-grid">

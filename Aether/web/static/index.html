@@ -1281,11 +1281,11 @@
             </div>
             <div class="scroll-menu-item" data-value="rain">
               <span class="item-lead"><span class="item-marker"></span>Rain / Alley Surge</span>
-              <span class="item-tag">1.25x Friction</span>
+              <span class="item-tag">1.22x Friction</span>
             </div>
             <div class="scroll-menu-item" data-value="fog">
               <span class="item-lead"><span class="item-marker"></span>Coastal Fog / Visibility</span>
-              <span class="item-tag">1.40x Friction</span>
+              <span class="item-tag">1.45x Friction</span>
             </div>
             <div class="scroll-menu-item" data-value="snow">
               <span class="item-lead"><span class="item-marker"></span>Snow / Highway Frost</span>
@@ -1296,8 +1296,8 @@
         </div>
         <select id="weather-selector" class="select-input select-hidden">
           <option value="clear" selected>Clear Skies (1.00x)</option>
-          <option value="rain">Rain / Alley Surge (1.25x)</option>
-          <option value="fog">Coastal Fog / Visibility (1.40x)</option>
+          <option value="rain">Rain / Alley Surge (1.22x)</option>
+          <option value="fog">Coastal Fog / Visibility (1.45x)</option>
           <option value="snow">Snow / Highway Frost (1.85x)</option>
         </select>
       </div>
@@ -1310,10 +1310,10 @@
         <span>METROPOLITAN SCC</span>
       </div>
       <div class="system-pill">
-        <span>18,912 NODES</span>
+        <span id="pill-node-count">18,912 NODES</span>
       </div>
       <div class="system-pill">
-        <span>24,164 CORRIDORS</span>
+        <span id="pill-edge-count">24,164 CORRIDORS</span>
       </div>
     </div>
   </header>
@@ -1339,6 +1339,10 @@
         <button id="tool-compare" class="palette-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
           <span>Run Benchmark Shootout</span>
+        </button>
+        <button id="tool-inspect" class="palette-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span>Inspect Agent / Edge</span>
         </button>
         <div class="palette-divider"></div>
         <button id="btn-quick-close" class="palette-btn" style="background:var(--cinnabar-wash);border-color:var(--cinnabar-border);color:var(--cinnabar-red);">
@@ -1423,6 +1427,75 @@
     
     <!-- Right Telemetry & Mission Control Sidebar -->
     <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="section-header" onclick="toggleSidebarSection(this)" role="button" aria-expanded="true">
+          <div class="section-title-wrap">
+            <svg class="panel-fold-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span><span class="section-num">00 //</span> Live Fleet Operations</span>
+          </div>
+          <span id="live-inv-pill" style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(91,151,119,0.16);color:var(--celadon-jade);border:1px solid var(--celadon-border);font-weight:700;">Invariants I1–I6: 0 Violations</span>
+        </div>
+        <div class="sidebar-section-content">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button id="btn-live-play" class="palette-btn" style="flex:1;justify-content:center;background:var(--celadon-wash);border-color:var(--celadon-border);color:var(--celadon-jade);">▶ Play</button>
+            <button id="btn-live-step" class="palette-btn" style="justify-content:center;">+5s Step</button>
+            <button id="btn-live-reset" class="palette-btn" style="justify-content:center;">Reset</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;font-size:11px;">
+            <label style="display:flex;flex-direction:column;gap:2px;">
+              <span style="color:var(--ink-secondary);font-weight:600;">Strategy (Hot-Swap)</span>
+              <select id="live-strategy-select" class="select-input" style="padding:4px 6px;font-size:11px;">
+                <option value="greedy">Greedy</option>
+                <option value="hungarian" selected>Hungarian</option>
+                <option value="hungarian_mexclp">Hungarian + MEXCLP</option>
+                <option value="hungarian_doubleq">Hungarian + DoubleQ</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:2px;">
+              <span style="color:var(--ink-secondary);font-weight:600;">Seed / Speed (<span id="live-speed-val">5x</span>)</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input id="live-seed-input" type="number" value="42" style="width:48px;padding:3px 4px;border:1px solid var(--border-hairline);border-radius:4px;background:var(--surface-panel);color:var(--ink-primary);font-size:11px;">
+                <input id="live-speed-slider" type="range" min="1" max="20" step="1" value="5" style="flex:1;">
+              </div>
+            </label>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+            <button id="btn-live-surge" class="palette-btn" style="font-size:10px;padding:4px 6px;">+4 Burst Calls</button>
+            <button id="btn-live-close-active" class="palette-btn" style="font-size:10px;padding:4px 6px;">Close Active Corridor</button>
+            <button id="btn-live-compare" class="palette-btn" style="font-size:10px;padding:4px 6px;background:var(--amber-wash);border-color:var(--amber-border);color:var(--amber-gold);">Benchmark Arms</button>
+          </div>
+          <div class="metrics-grid" style="margin-bottom:6px;">
+            <div class="metric-card">
+              <span class="metric-title">Sim Clock</span>
+              <span id="live-clock" class="metric-val">0.0 s</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-title">Mean Resp</span>
+              <span id="live-mean-resp" class="metric-val celadon">-- s</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-title">SLA % (95% CI)</span>
+              <span id="live-sla" class="metric-val celadon">-- %</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-title">Queue / Bat / Replan</span>
+              <span id="live-q-bat-rep" class="metric-val amber">0 / 100% / 0</span>
+            </div>
+          </div>
+          <div class="toggle-row" style="margin-bottom:6px;">
+            <label class="toggle-label">
+              <input type="checkbox" id="chk-live-heatmap" checked>
+              <span class="toggle-dot" style="background:#D64733;"></span>
+              <span>5 Hz EWMA Congestion Heatmap</span>
+            </label>
+          </div>
+          <div id="live-inspector-card" style="font-size:11px;padding:6px 8px;border:1px solid var(--border-hairline);border-radius:6px;background:rgba(0,0,0,0.03);display:none;">
+            <div id="live-inspector-title" style="font-weight:700;margin-bottom:3px;color:var(--celadon-jade);">Inspector</div>
+            <div id="live-inspector-body" style="font-family:monospace;font-size:10px;line-height:1.4;"></div>
+          </div>
+        </div>
+      </div>
+
       <div class="sidebar-section">
         <div class="section-header" onclick="toggleSidebarSection(this)" role="button" aria-expanded="true">
           <div class="section-title-wrap">
@@ -1574,6 +1647,20 @@
         </div>
       </div>
     </aside>
+  </div>
+</div>
+
+<!-- Phase C Side-by-Side Benchmark Modal -->
+<div id="live-benchmark-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:var(--surface-panel);color:var(--ink-primary);border:1px solid var(--border-hairline);border-radius:10px;padding:18px 20px;max-width:620px;width:92%;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:15px;">Side-by-Side CRN Strategy Benchmark</h3>
+      <button id="btn-bench-close" class="palette-btn" style="padding:3px 8px;">✕</button>
+    </div>
+    <div id="live-bench-body" style="font-size:12px;margin-bottom:12px;">Running seeded comparison...</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button id="btn-bench-download" class="palette-btn" style="background:var(--celadon-wash);border-color:var(--celadon-border);color:var(--celadon-jade);">Download JSON</button>
+    </div>
   </div>
 </div>
 
@@ -1775,7 +1862,7 @@ function setupEventListeners() {
   
   document.getElementById('btn-refresh-net').addEventListener('click', () => refreshEdgesStatus());
   
-  [{ id: 'tool-route', name: 'route' }, { id: 'tool-close', name: 'close' }, { id: 'tool-hazard', name: 'hazard' }, { id: 'tool-compare', name: 'compare' }].forEach(t => {
+  [{ id: 'tool-route', name: 'route' }, { id: 'tool-close', name: 'close' }, { id: 'tool-hazard', name: 'hazard' }, { id: 'tool-compare', name: 'compare' }, { id: 'tool-inspect', name: 'inspect' }].forEach(t => {
     document.getElementById(t.id).addEventListener('click', () => {
       document.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('active', 'active-close', 'active-hazard'));
       const btn = document.getElementById(t.id);
@@ -1819,6 +1906,10 @@ function loadNetwork() {
     goalNodeId = data.goal_node;
     document.getElementById('metric-total-nodes').textContent = data.num_nodes.toLocaleString();
     document.getElementById('metric-closures').textContent = '0';
+    const pNode = document.getElementById('pill-node-count');
+    if (pNode) pNode.textContent = data.num_nodes.toLocaleString() + ' NODES';
+    const pEdge = document.getElementById('pill-edge-count');
+    if (pEdge) pEdge.textContent = data.num_edges.toLocaleString() + ' CORRIDORS';
     logEvent('LOADED: ' + data.name + ' (' + data.num_nodes.toLocaleString() + ' nodes, ' + data.num_edges.toLocaleString() + ' edges)', 'success');
     recalculateAndShootout();
   }).catch(err => logEvent('Load Error: ' + err.message, 'alert'));
@@ -1859,6 +1950,8 @@ function renderNetwork(net) {
       } else if (activeTool === 'hazard') {
         injectHazard(e.u, e.v);
         logEvent('HazMat injected on corridor (' + e.u + '↔' + e.v + ').', 'warn');
+      } else if (activeTool === 'inspect') {
+        inspectEntity('edge', e.u + '_' + e.v);
       }
     });
     roadLayerGroup.addLayer(poly);
@@ -2115,6 +2208,11 @@ function renderFrontierClouds(dD, aD, bD) {
       frontierLayerGroup.addLayer(L.circleMarker(c, { renderer: canvasRenderer, radius: 2.8, fillColor: '#275C46', fillOpacity: 0.45, stroke: false }));
     });
   }
+  if (bD && bD.explored_coords) {
+    bD.explored_coords.forEach(c => {
+      frontierLayerGroup.addLayer(L.circleMarker(c, { renderer: canvasRenderer, radius: 2.8, fillColor: '#3B82F6', fillOpacity: 0.40, stroke: false }));
+    });
+  }
 }
 
 function focusAlgorithm(key) {
@@ -2287,15 +2385,15 @@ function updateWeatherVisuals(w) {
     banner.style.borderColor = 'var(--border-hairline)';
   } else if (w === 'rain') {
     icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16" y1="13" x2="16" y2="21"></line><line x1="8" y1="13" x2="8" y2="21"></line><line x1="12" y1="15" x2="12" y2="23"></line><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path></svg>';
-    text.textContent = 'RAIN: Alleys flood (+90%), unpaved mud (+150%). Arterials clear.';
+    text.textContent = 'RAIN: Low-lying flood corridors (+85%), alleys (+90%). Highways drain cleanly.';
     banner.style.borderColor = 'var(--celadon-border)';
   } else if (w === 'fog') {
     icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="14" x2="20" y2="14"></line><line x1="4" y1="18" x2="20" y2="18"></line><line x1="6" y1="10" x2="18" y2="10"></line><line x1="8" y1="6" x2="16" y2="6"></line></svg>';
-    text.textContent = 'FOG: Highway visibility reduced (+80% penalty). Streets sheltered.';
+    text.textContent = 'FOG: Highway visibility reduced (1.85x penalty). Signalized streets sheltered.';
     banner.style.borderColor = 'var(--amber-border)';
   } else if (w === 'snow') {
     icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="12" y1="12" x2="4.93" y2="7.93"></line><line x1="12" y1="12" x2="19.07" y2="16.07"></line></svg>';
-    text.textContent = 'BLIZZARD: Highways icy (+80%), offroad impassable. Alleys sheltered.';
+    text.textContent = 'BLIZZARD: Highways freeze (2.50x), unplowed avenues slush (2.15x). Priority routes plowed (1.10x).';
     banner.style.borderColor = 'var(--celadon-border)';
   }
 }
@@ -2426,9 +2524,334 @@ function setupScrollDropdowns() {
   });
 }
 
+// =========================================================================
+// Phase C: Live Multi-Agent Fleet, 10 Hz SSE + 60 fps Interpolation + 5 Hz Heatmap
+// =========================================================================
+let liveEventSource = null;
+let liveSeq = 0;
+let liveRunning = false;
+let liveAgentsLayer = null;
+let liveIncidentsLayer = null;
+let liveRoutesLayer = null;
+let liveHeatmapLayer = null;
+let liveAgentState = {}; // id -> { prevLat, prevLon, currLat, currLon, tPrev, tCurr, marker, data }
+let lastHeatmapUpdateMs = 0;
+let lastBenchmarkJson = null;
+
+const ROLE_COLORS = {
+  ambulance: '#D64733',
+  fire_engine: '#D99B26',
+  police: '#3B82F6',
+  van: '#5B9777',
+  drone: '#8B5CF6'
+};
+
+function initLiveFleet() {
+  if (!map) return;
+  liveHeatmapLayer = L.layerGroup().addTo(map);
+  liveRoutesLayer = L.layerGroup().addTo(map);
+  liveIncidentsLayer = L.layerGroup().addTo(map);
+  liveAgentsLayer = L.layerGroup().addTo(map);
+
+  document.getElementById('btn-live-play').addEventListener('click', () => {
+    const endpoint = liveRunning ? '/api/sim/pause' : '/api/sim/start';
+    const spd = parseFloat(document.getElementById('live-speed-slider').value || '5');
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speed: spd })
+    }).then(r => r.json()).then(res => {
+      liveRunning = !!res.running;
+      updateLivePlayButton();
+    });
+  });
+
+  document.getElementById('btn-live-step').addEventListener('click', () => {
+    fetch('/api/sim/step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticks: 5 })
+    }).then(r => r.json()).then(frame => applyLiveFrame(frame));
+  });
+
+  document.getElementById('btn-live-reset').addEventListener('click', () => {
+    const seed = parseInt(document.getElementById('live-seed-input').value || '42', 10);
+    const strategy = document.getElementById('live-strategy-select').value;
+    fetch('/api/sim/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seed: seed, strategy: strategy })
+    }).then(r => r.json()).then(frame => {
+      liveRunning = false;
+      updateLivePlayButton();
+      applyLiveFrame(frame);
+      logEvent('LIVE RESET: seed=' + seed + ', strategy=' + strategy, 'success');
+    });
+  });
+
+  document.getElementById('live-strategy-select').addEventListener('change', (e) => {
+    const strat = e.target.value;
+    fetch('/api/sim/strategy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ strategy: strat })
+    }).then(r => r.json()).then(res => {
+      if (res.success) logEvent('HOT-SWAP: Strategy switched live to ' + strat, 'success');
+    });
+  });
+
+  document.getElementById('live-speed-slider').addEventListener('input', (e) => {
+    const spd = parseFloat(e.target.value);
+    document.getElementById('live-speed-val').textContent = spd + 'x';
+    fetch('/api/sim/speed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speed: spd })
+    });
+  });
+
+  document.getElementById('btn-live-surge').addEventListener('click', () => {
+    fetch('/api/sim/disrupt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'rush_surge', extra_calls: 4 })
+    }).then(r => r.json()).then(() => logEvent('LIVE DISRUPTION: +4 burst calls injected.', 'warn'));
+  });
+
+  document.getElementById('btn-live-close-active').addEventListener('click', () => {
+    const enroute = Object.values(liveAgentState).find(st => st.data && st.data.edge);
+    if (enroute && enroute.data.edge) {
+      const u = enroute.data.edge[0], v = enroute.data.edge[1];
+      fetch('/api/sim/disrupt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'closure', u: u, v: v, reason: 'Operator Corridor Block' })
+      }).then(r => r.json()).then(() => logEvent('LIVE CLOSURE: Blocked active corridor (' + u + ',' + v + ').', 'alert'));
+    } else {
+      logEvent('No active mid-edge vehicle corridor to block right now.', 'normal');
+    }
+  });
+
+  document.getElementById('chk-live-heatmap').addEventListener('change', (e) => {
+    if (!e.target.checked && liveHeatmapLayer) liveHeatmapLayer.clearLayers();
+  });
+
+  document.getElementById('btn-live-compare').addEventListener('click', () => {
+    const modal = document.getElementById('live-benchmark-modal');
+    const body = document.getElementById('live-bench-body');
+    modal.style.display = 'flex';
+    body.innerHTML = 'Running headless CRN comparison across 3 seeds (greedy, hungarian, hungarian_mexclp, hungarian_doubleq)...';
+    fetch('/api/sim/benchmark_compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seeds: [1, 2, 3], horizon_s: 600.0 })
+    }).then(r => r.json()).then(res => {
+      lastBenchmarkJson = res;
+      let html = '<table class="comp-table"><thead><tr><th>Strategy</th><th>Mean Resp (s)</th><th>Weighted (s)</th><th>SLA %</th></tr></thead><tbody>';
+      Object.entries(res.strategies || {}).forEach(([k, v]) => {
+        html += '<tr><td><b>' + k + '</b></td><td>' + v.mean_response_s.toFixed(1) + 's</td><td>' + v.weighted_response_s.toFixed(1) + 's</td><td>' + (v.sla_rate * 100).toFixed(1) + '%</td></tr>';
+      });
+      html += '</tbody></table>';
+      body.innerHTML = html;
+    });
+  });
+
+  document.getElementById('btn-bench-close').addEventListener('click', () => {
+    document.getElementById('live-benchmark-modal').style.display = 'none';
+  });
+
+  document.getElementById('btn-bench-download').addEventListener('click', () => {
+    if (!lastBenchmarkJson) return;
+    const blob = new Blob([JSON.stringify(lastBenchmarkJson, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'aethergrid_crn_benchmark.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  connectLiveSSE();
+  requestAnimationFrame(animateLiveVehiclesLoop);
+}
+
+function updateLivePlayButton() {
+  const btn = document.getElementById('btn-live-play');
+  if (!btn) return;
+  btn.textContent = liveRunning ? '⏸ Pause' : '▶ Play';
+}
+
+function connectLiveSSE() {
+  if (liveEventSource) liveEventSource.close();
+  if (typeof EventSource !== 'undefined') {
+    liveEventSource = new EventSource('/api/sim/stream');
+    liveEventSource.addEventListener('keyframe', (e) => applyLiveFrame(JSON.parse(e.data)));
+    liveEventSource.addEventListener('delta', (e) => applyLiveFrame(JSON.parse(e.data)));
+    liveEventSource.onerror = () => {
+      if (liveEventSource) liveEventSource.close();
+      liveEventSource = null;
+      setInterval(() => {
+        fetch('/api/sim/diff?since_seq=' + liveSeq).then(r => r.json()).then(d => applyLiveFrame(d));
+      }, 250);
+    };
+  }
+}
+
+function applyLiveFrame(frame) {
+  if (!frame || frame.type === 'noop') return;
+  if (frame.seq && frame.seq < liveSeq && frame.type !== 'keyframe') return;
+  liveSeq = frame.seq || liveSeq;
+  if (frame.running !== undefined) {
+    liveRunning = !!frame.running;
+    updateLivePlayButton();
+  }
+  if (frame.sim_time_s !== undefined) {
+    document.getElementById('live-clock').textContent = frame.sim_time_s.toFixed(1) + ' s';
+  }
+  if (frame.kpis) {
+    const k = frame.kpis;
+    document.getElementById('live-mean-resp').textContent = k.mean_response_s.toFixed(1) + ' s';
+    const ci = k.sla_wilson_95 || [0, 0];
+    document.getElementById('live-sla').textContent = (k.sla_rate * 100).toFixed(1) + '% [' + (ci[0] * 100).toFixed(0) + '-' + (ci[1] * 100).toFixed(0) + ']';
+    document.getElementById('live-q-bat-rep').textContent = k.queue_len + ' / ' + Math.round(k.mean_battery * 100) + '% / ' + k.replans;
+    const pill = document.getElementById('live-inv-pill');
+    if (k.invariant_violations > 0) {
+      pill.textContent = 'Invariants VIOLATED: ' + k.invariant_violations;
+      pill.style.color = 'var(--cinnabar-red)';
+      pill.style.borderColor = 'var(--cinnabar-border)';
+    } else {
+      pill.textContent = 'Invariants I1–I6: 0 Violations';
+      pill.style.color = 'var(--celadon-jade)';
+      pill.style.borderColor = 'var(--celadon-border)';
+    }
+  }
+
+  const now = performance.now();
+  const agentList = frame.type === 'keyframe' ? (frame.agents || []) : (frame.changed_agents || []);
+  agentList.forEach(ag => {
+    let st = liveAgentState[ag.id];
+    if (!st) {
+      const color = ROLE_COLORS[ag.role] || '#5B9777';
+      const marker = L.circleMarker([ag.lat, ag.lon], {
+        radius: 6.5,
+        fillColor: color,
+        color: '#FFFFFF',
+        weight: 2.0,
+        fillOpacity: 0.95
+      });
+      marker.on('click', (ev) => {
+        if (L.DomEvent) L.DomEvent.stopPropagation(ev);
+        inspectEntity('agent', String(ag.id));
+      });
+      marker.addTo(liveAgentsLayer);
+      st = { prevLat: ag.lat, prevLon: ag.lon, currLat: ag.lat, currLon: ag.lon, tPrev: now, tCurr: now, marker: marker, data: ag };
+      liveAgentState[ag.id] = st;
+    } else {
+      st.prevLat = st.currLat;
+      st.prevLon = st.currLon;
+      st.currLat = ag.lat;
+      st.currLon = ag.lon;
+      st.tPrev = st.tCurr;
+      st.tCurr = now;
+      const merged = Object.assign({}, st.data, ag);
+      st.data = merged;
+      st.marker.setStyle({
+        color: merged.siren ? '#FACC15' : '#FFFFFF',
+        weight: merged.siren ? 3.5 : 2.0
+      });
+    }
+  });
+
+  // Update active routes
+  if (liveRoutesLayer) {
+    liveRoutesLayer.clearLayers();
+    Object.values(liveAgentState).forEach(st => {
+      if (st.data && st.data.route_coords && st.data.route_coords.length > 1) {
+        L.polyline(st.data.route_coords, {
+          color: ROLE_COLORS[st.data.role] || '#5B9777',
+          weight: 2.2,
+          dashArray: '5,5',
+          opacity: 0.75
+        }).addTo(liveRoutesLayer);
+      }
+    });
+  }
+
+  // Update active incidents
+  const incList = frame.type === 'keyframe' ? (frame.incidents || []) : (frame.active_incidents || []);
+  if (liveIncidentsLayer) {
+    liveIncidentsLayer.clearLayers();
+    incList.forEach(inc => {
+      L.circleMarker([inc.lat, inc.lon], {
+        radius: 5.5,
+        fillColor: inc.status === 'buffered' ? '#EF4444' : '#F59E0B',
+        color: '#FFFFFF',
+        weight: 1.5,
+        fillOpacity: 0.9
+      }).bindTooltip('Call #' + inc.id + ' (' + inc.category + ') | ' + inc.status + ' | w=' + inc.weight).addTo(liveIncidentsLayer);
+    });
+  }
+
+  // 5 Hz throttled heatmap (>= 200ms)
+  if (document.getElementById('chk-live-heatmap').checked && liveHeatmapLayer && (now - lastHeatmapUpdateMs >= 200)) {
+    lastHeatmapUpdateMs = now;
+    liveHeatmapLayer.clearLayers();
+    (frame.heatmap_points || []).forEach(pt => {
+      const alpha = Math.min(0.6, Math.max(0.12, pt.rho * 0.6));
+      L.circle([pt.lat, pt.lon], {
+        radius: 65,
+        stroke: false,
+        fillColor: pt.rho > 0.6 ? '#DC2626' : '#F59E0B',
+        fillOpacity: alpha
+      }).addTo(liveHeatmapLayer);
+    });
+  }
+}
+
+function animateLiveVehiclesLoop() {
+  const now = performance.now();
+  Object.values(liveAgentState).forEach(st => {
+    const alpha = Math.max(0, Math.min(1, (now - st.tCurr) / 100.0));
+    const lat = st.prevLat + alpha * (st.currLat - st.prevLat);
+    const lon = st.prevLon + alpha * (st.currLon - st.prevLon);
+    st.marker.setLatLng([lat, lon]);
+  });
+  requestAnimationFrame(animateLiveVehiclesLoop);
+}
+
+function inspectEntity(kind, id) {
+  fetch('/api/sim/inspect?kind=' + encodeURIComponent(kind) + '&id=' + encodeURIComponent(id))
+    .then(r => r.json())
+    .then(res => {
+      const card = document.getElementById('live-inspector-card');
+      const title = document.getElementById('live-inspector-title');
+      const body = document.getElementById('live-inspector-body');
+      card.style.display = 'block';
+      if (!res.success) {
+        title.textContent = 'Inspector Error';
+        body.textContent = res.error || 'Unknown error';
+        return;
+      }
+      if (res.kind === 'agent') {
+        title.textContent = 'Agent #' + res.id + ' (' + res.role.toUpperCase() + ')';
+        body.innerHTML =
+          'Status: <b>' + res.status + '</b> | Bat: <b>' + (res.battery * 100).toFixed(1) + '%</b><br>' +
+          'Node: ' + res.current_node + ' | Call: ' + (res.assigned_incident_id ?? 'None') + '<br>' +
+          'Dist: ' + res.total_distance_m.toFixed(0) + 'm | Energy: ' + (res.total_energy_consumed_j / 1e6).toFixed(3) + ' MJ';
+      } else {
+        title.textContent = 'Edge (' + res.u + ' → ' + res.v + ') — ' + res.street_name;
+        body.innerHTML =
+          'Cost c(e,t): <b>' + res.cost_s + 's</b> (Siren: ' + res.cost_siren_s + 's)<br>' +
+          'ℓ=' + res.ell_e + 's | τ=' + res.tau_e + ' | ρ=' + res.rho + ' | ω=' + res.omega + '<br>' +
+          'Open: ' + res.is_open + ' | Hazard: ' + res.is_hazard + ' (+' + res.hazard_penalty_seconds + 's)';
+      }
+    });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   initMap();
   setupScrollDropdowns();
+  initLiveFleet();
 });
 </script>
 </body>

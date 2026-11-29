@@ -97,9 +97,9 @@
         </div>
       </div>
       <div class="metrics">
-        <div class="metric"><span class="metric__num" data-target="78.7" data-decimal="true">0</span><span class="metric__unit">%</span><span class="metric__desc">Search Space Pruned</span></div>
-        <div class="metric"><span class="metric__num" data-target="0">0</span><span class="metric__desc">Admissibility Violations</span></div>
-        <div class="metric"><span class="metric__num" data-target="93.7" data-decimal="true">0</span><span class="metric__unit">%</span><span class="metric__desc">Path Divergence in Snow</span></div>
+        <div class="metric"><span class="metric__num" data-target="58">0</span><span class="metric__unit">/58</span><span class="metric__desc">Tests Passing</span></div>
+        <div class="metric"><span class="metric__num" data-target="0">0</span><span class="metric__desc">Admissibility Violations (2,462 pairs)</span></div>
+        <div class="metric"><span class="metric__num" data-target="85.89" data-decimal="true">0</span><span class="metric__unit">%</span><span class="metric__desc">EWMA Variance Reduction</span></div>
       </div>
     </div>
   </section>
@@ -113,45 +113,45 @@
           <span class="inv-card__code">I1</span>
           <h4 class="inv-card__name">Closure Safety</h4>
           <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
-          <p class="inv-card__desc">No shortest path traverses a closed edge under any weather condition</p>
+          <p class="inv-card__desc">No shortest path or vehicle enters a closed edge (5/5 H3 scenarios, 0 violations)</p>
         </div>
         <div class="inv-card" data-status="proven">
           <span class="inv-card__code">I2</span>
-          <h4 class="inv-card__name">Admissibility</h4>
+          <h4 class="inv-card__name">Battery & Monotonic Charging</h4>
           <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
-          <p class="inv-card__desc">A* heuristic never overestimates true cost across 2,462 trials</p>
+          <p class="inv-card__desc">CC-CV charging strictly non-decreasing; continuous tare + cargo energy bounds</p>
         </div>
         <div class="inv-card" data-status="proven">
           <span class="inv-card__code">I3</span>
-          <h4 class="inv-card__name">Energy Bounds</h4>
+          <h4 class="inv-card__name">Trace & Breach Logging</h4>
           <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
-          <p class="inv-card__desc">Weighted path cost ≤ ε·optimal for Weighted A* (ε = 2.5)</p>
+          <p class="inv-card__desc">Every completed response logs non-empty traversal trace and audit-verified SLA outcome</p>
         </div>
-        <div class="inv-card" data-status="specified">
+        <div class="inv-card" data-status="proven">
           <span class="inv-card__code">I4</span>
           <h4 class="inv-card__name">Determinism</h4>
-          <span class="inv-card__badge inv-card__badge--spec">SPECIFIED</span>
-          <p class="inv-card__desc">Same seed produces identical simulation across runs</p>
+          <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
+          <p class="inv-card__desc">6-stream SeedSequence yields byte-identical SHA-256 across headless, 4-worker &amp; live runs</p>
         </div>
-        <div class="inv-card" data-status="specified">
+        <div class="inv-card" data-status="proven">
           <span class="inv-card__code">I5</span>
           <h4 class="inv-card__name">Hungarian Dominance</h4>
-          <span class="inv-card__badge inv-card__badge--spec">SPECIFIED</span>
-          <p class="inv-card__desc">Optimal assignment ≤ greedy cost for all demand patterns</p>
+          <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
+          <p class="inv-card__desc">(m+k)x(m+k) optimal batching ≤ greedy cost; H1 Confirmed (-14.3% burst / -4.1% NYC)</p>
         </div>
-        <div class="inv-card" data-status="specified">
+        <div class="inv-card" data-status="proven">
           <span class="inv-card__code">I6</span>
-          <h4 class="inv-card__name">Fleet Conservation</h4>
-          <span class="inv-card__badge inv-card__badge--spec">SPECIFIED</span>
-          <p class="inv-card__desc">Vehicle count remains constant across simulation lifecycle</p>
+          <h4 class="inv-card__name">Fleet Conservation &amp; H2 Finding</h4>
+          <span class="inv-card__badge inv-card__badge--proven">PROVEN</span>
+          <p class="inv-card__desc">Fleet count invariant; H2 Falsified honestly — Pure Hungarian recommended for dense cores</p>
         </div>
       </div>
       <div class="marquee" aria-hidden="true">
         <div class="marquee__track">
-          <span class="marquee__t">2,462 TRIALS · 0 VIOLATIONS · 85.9% VARIANCE REDUCTION&ensp;·&ensp;</span>
-          <span class="marquee__t">2,462 TRIALS · 0 VIOLATIONS · 85.9% VARIANCE REDUCTION&ensp;·&ensp;</span>
-          <span class="marquee__t">2,462 TRIALS · 0 VIOLATIONS · 85.9% VARIANCE REDUCTION&ensp;·&ensp;</span>
-          <span class="marquee__t">2,462 TRIALS · 0 VIOLATIONS · 85.9% VARIANCE REDUCTION&ensp;·&ensp;</span>
+          <span class="marquee__t">58/58 TESTS · 13,801 NYC DOT SPEEDS · 880 NYPD COLLISIONS · H1 CONFIRMED · H2 FALSIFIED · H3 CONFIRMED&ensp;·&ensp;</span>
+          <span class="marquee__t">58/58 TESTS · 13,801 NYC DOT SPEEDS · 880 NYPD COLLISIONS · H1 CONFIRMED · H2 FALSIFIED · H3 CONFIRMED&ensp;·&ensp;</span>
+          <span class="marquee__t">58/58 TESTS · 13,801 NYC DOT SPEEDS · 880 NYPD COLLISIONS · H1 CONFIRMED · H2 FALSIFIED · H3 CONFIRMED&ensp;·&ensp;</span>
+          <span class="marquee__t">58/58 TESTS · 13,801 NYC DOT SPEEDS · 880 NYPD COLLISIONS · H1 CONFIRMED · H2 FALSIFIED · H3 CONFIRMED&ensp;·&ensp;</span>
         </div>
       </div>
     </div>
