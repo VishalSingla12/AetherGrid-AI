@@ -1,0 +1,1079 @@
+% !TEX program = pdflatex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\usepackage{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+\usepackage[margin=2.35cm,headheight=22pt]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tcolorbox}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage[space]{grffile}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+
+% =====================================================================
+%  BOTANICAL / HERITAGE PALETTE (PRESERVED FROM AEG-RPT-001 REV 0.1.0)
+% =====================================================================
+\definecolor{navy}{HTML}{2F5233}       % deep forest green
+\definecolor{steel}{HTML}{B07D32}      % warm amber
+\definecolor{brick}{HTML}{A14523}      % muted clay
+\definecolor{rulegray}{HTML}{B5A99A}   % warm stone
+\definecolor{lightfill}{HTML}{F4EFE5}  % warm cream
+\definecolor{creamdark}{HTML}{EAE2D2}  % deeper parchment tint
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  citecolor=steel,
+  urlcolor=steel,
+  pdftitle={AetherGrid AI: Final System Design and Empirical Verification Report (AEG-RPT-001 Rev 1.0.0)},
+  pdfauthor={Sparsh Verma, Vishal Singla}
+}
+
+% =====================================================================
+%  TYPOGRAPHY & SECTION HIERARCHY
+% =====================================================================
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{2em}
+
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{navy}}
+  {\thesection}{0.85em}{}[\vspace{2pt}{\color{rulegray}\titlerule[0.7pt]}]
+\titlespacing*{\section}{0pt}{16pt}{7pt}
+
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{navy}}
+  {\thesubsection}{0.75em}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{steel}}
+  {\thesubsubsection}{0.65em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
+
+% =====================================================================
+%  RUNNING HEADERS & FOOTERS
+% =====================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{black!55}AetherGrid AI --- Final System Design \& Verification Report}
+\fancyhead[R]{\sffamily\footnotesize\color{black!55}AEG-RPT-001 \;\textbullet\; Rev 1.0.0}
+\fancyfoot[L]{\sffamily\footnotesize\color{black!50}Autonomous Multi-Agent Logistics \& Emergency Dispatch}
+\fancyfoot[R]{\sffamily\footnotesize\color{black!55}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \footrulewidth\hfill}}
+
+% =====================================================================
+%  SEMANTIC CALLOUT BOXES, VERDICT PILLS & INVARIANTS
+% =====================================================================
+\tcbuselibrary{skins,breakable}
+
+\newtcolorbox{statement}[1]{
+  colback=lightfill,
+  colframe=navy,
+  boxrule=0pt,
+  leftrule=2.5pt,
+  arc=0pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  fonttitle=\sffamily\small\bfseries\color{navy},
+  title={#1},
+  breakable
+}
+
+\newtcolorbox{verdictbox}[1]{
+  colback=lightfill,
+  colframe=steel,
+  boxrule=0.6pt,
+  leftrule=3.5pt,
+  arc=0pt,
+  left=10pt, right=10pt, top=8pt, bottom=8pt,
+  fonttitle=\sffamily\small\bfseries\color{navy},
+  title={#1},
+  breakable
+}
+
+\newtcolorbox{clicode}[1]{
+  colback=lightfill!65!white,
+  colframe=rulegray,
+  boxrule=0.5pt,
+  arc=0pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\footnotesize\bfseries\color{navy},
+  title={#1},
+  breakable
+}
+
+\newtheoremstyle{invstyle}{5pt}{5pt}{\normalfont}{}{\sffamily\bfseries\color{brick}}{.}{0.6em}{}
+\theoremstyle{invstyle}
+\newtheorem{invariant}{Invariant}
+
+\newcommand{\confirmed}[1][CONFIRMED]{\tikz[baseline=-0.6ex]\node[fill=navy!12,draw=navy,line width=0.55pt,rounded corners=2pt,inner xsep=5pt,inner ysep=1.5pt,font=\sffamily\scriptsize\bfseries,text=navy]{#1};}
+\newcommand{\falsified}[1][FALSIFIED]{\tikz[baseline=-0.6ex]\node[fill=brick!12,draw=brick,line width=0.55pt,rounded corners=2pt,inner xsep=5pt,inner ysep=1.5pt,font=\sffamily\scriptsize\bfseries,text=brick]{#1};}
+\newcommand{\proven}[1][PROVEN]{\tikz[baseline=-0.6ex]\node[fill=steel!14,draw=steel!85!black,line width=0.55pt,rounded corners=2pt,inner xsep=5pt,inner ysep=1.5pt,font=\sffamily\scriptsize\bfseries,text=steel!85!black]{#1};}
+
+\captionsetup{font={small,sf},labelfont={bf,color=navy}}
+
+\begin{document}
+
+% =====================================================================
+%  COVER PAGE
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+{\sffamily
+\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}r@{}}
+\textbf{\color{navy}AETHERGRID PROGRAMME} & \textbf{\color{navy}AEG-RPT-001 \;\textbullet\; REV 1.0.0} \\
+\end{tabular*}}
+\par\vspace{3pt}{\color{navy}\rule{\textwidth}{1.4pt}}
+
+\vspace*{0.6cm}
+\begin{center}
+{\sffamily\small\bfseries\color{steel}FINAL SYSTEM DESIGN \& EMPIRICAL VERIFICATION REPORT\par}
+\vspace{0.4cm}
+{\sffamily\Huge\bfseries\color{navy} AetherGrid AI\par}
+\vspace{0.3cm}
+{\Large Autonomous Multi-Agent Logistics and\\[2pt] Emergency Dispatch Simulation\par}
+\vspace{0.45cm}
+{\color{rulegray}\rule{0.55\textwidth}{0.7pt}}
+\end{center}
+
+\vspace{0.45cm}
+\begin{verdictbox}{Executive Empirical Release Summary (Measured Post-Build Evidence)}
+\small
+All subsystems of AetherGrid AI (Phases A--E and Hydrogen calibration) are implemented and verified strictly within Python Standard Library + NumPy. Across \textbf{58 / 58 automated tests}, deterministic SHA-256 replay audit (\texttt{054a929eff94272c}), and three $k = 20$ paired Common Random Numbers (CRN) empirical evaluations calibrated against \textbf{13,801 NYC DOT traffic speed readings} and \textbf{880 NYPD collision records}:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=3pt]
+  \item \textbf{H1 --- Batch Hungarian vs.\ Myopic Greedy:} \confirmed{} across all three runs ($p_{\mathrm{adj}} = 2.0\times 10^{-6}$ burst; $p_{\mathrm{adj}} = 0.0272$ real NYC), cutting mean response by \textbf{$-129.85\text{ s}$} ($-14.3\%$) under burst load and \textbf{$-14.76\text{ s}$} ($-4.1\%$, $+3.48\text{ pp}$ SLA) under real NYC traffic.
+  \item \textbf{H2 --- Tabular Double-Q Repositioning vs.\ Pure Hungarian:} \falsified{} in all three evaluations ($+30.67\%$ energy breach in v1; $p_{\mathrm{adj}} = 0.0853$ in v2; $\bar{d}=+6.97\text{ s}$ slower in NYC), despite beating role-aware MEXCLP by $-55.52\text{ s}$ ($p < 10^{-5}$). Root-caused as \textbf{Limitation L13} (on-scene self-balancing without hospital sinks).
+  \item \textbf{H3 --- Disruption Recovery \& Invariants I1--I5:} \confirmed{} (\textbf{5 / 5} disruption scenarios, reroute lag $\le 1$ tick, \textbf{0} invariant violations, \textbf{0} unserved calls, bit-identical replay digests).
+\end{itemize}
+\end{verdictbox}
+
+\vspace{0.45cm}
+{\small
+\begin{tabular*}{\textwidth}{@{}>{\sffamily\bfseries}p{4.2cm}@{\extracolsep{\fill}}p{9.8cm}@{}}
+\toprule
+Document no.      & AEG-RPT-001 (Revision 1.0.0) \\
+Release status    & Final Verified Release --- All projected figures replaced with measured data \\
+Runtime stack     & Python 3.14 Standard Library + NumPy (zero SciPy, zero PyTorch, zero web frameworks) \\
+Prepared by       & System Design \& Verification Engineering \\
+Real-world data   & NYC Open Data DOT Speeds (\texttt{i4gi-tjb9}) \& NYPD Collisions (\texttt{h9gi-nx95}) \\
+\bottomrule
+\end{tabular*}}
+
+\vspace{0.45cm}
+{\small
+\begin{tabular*}{\textwidth}{@{}>{\sffamily\bfseries}p{4.2cm}@{\extracolsep{\fill}}p{4.2cm}p{3.2cm}@{}}
+\toprule
+Role     & Name          & Roll Number \\
+\midrule
+Author 1 & Sparsh Verma  & 1024240011 \\
+Author 2 & Vishal Singla & 1024240009 \\
+\bottomrule
+\end{tabular*}}
+
+\vfill
+{\footnotesize\color{black!60}
+\textbf{Revision history.}\quad
+Rev 0.1.0 (Design Proposal): initial baseline containing projected targets prior to implementation.
+Rev 1.0.0 (Final Verified Release): full architectural, mathematical, software-engineering (UML/DFD/ER/Mission Control), and empirical verification documentation grounded exclusively in measured outputs from \texttt{Aether/\allowbreak experiments/\allowbreak results/} and the 58-test regression suite.\par}
+\end{titlepage}
+
+% =====================================================================
+%  FRONT MATTER
+% =====================================================================
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================================
+%  SECTION 1: INTRODUCTION & PROVENANCE
+% =====================================================================
+\section{Introduction and Release Provenance}
+
+\subsection{Purpose, evolution, and scope}
+This final report (\textbf{AEG-RPT-001 Rev 1.0.0}) documents the realized architecture, physical and stochastic simulation kernel, optimization and reinforcement-learning dispatch algorithms, Mission Control human--machine interface, and formal empirical verification of \textbf{AetherGrid AI}. Whereas Revision 0.1.0 presented an unimplemented proposal containing engineering projections, Revision 1.0.0 records the complete verified production codebase across all five development phases (Phases A--E) plus the Hydrogen CPU-optimization and NYC Open Data empirical calibration cycle.
+
+Every quantitative figure, latency bound, hypothesis $p$-value, energy overhead, and SHA-256 checksum reported herein is drawn directly from executed test runs and persisted JSON artifacts under \texttt{Aether/experiments/results/} and \texttt{Aether/data/}. Section~\ref{sec:problem} formulates the mathematical graph-pricing and dispatch problem; \S\ref{sec:arch} details the software architecture, OOP class hierarchy, ER schema, DFDs, behavioral UML models, and physical deployment; \S\ref{sec:sim} defines the 6-state vehicle FSM, CC-CV battery physics, six-stream RNG determinism, and offline NYC Open Data profile; \S\ref{sec:algo} presents the routing shootouts, $(m+k)\times(m+k)$ Hungarian deferral-cost matching, and Tabular Double-Q v2 calibration; \S\ref{sec:hmi} documents the live Mission Control dashboard; \S\ref{sec:vv} delivers formal statistical hypothesis tests (H1--H3), sensitivity sweeps, and Root-Cause Analysis L13; and \S\ref{sec:conclusion} states production deployment recommendations.
+
+\subsection{Design tenets}
+Four architectural invariants govern the completed system:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Bit-Identical Determinism (Invariant I4).} Six independent NumPy \texttt{PCG64} streams spawned via \texttt{SeedSequence} isolate arrivals, service times, marks, RL exploration, GA crossover, and weather. Identical seeds produce byte-identical metric logs verified by SHA-256 across single-process headless runs, 4-worker \texttt{ProcessPoolExecutor} batches, and live web streaming (\texttt{054a929eff94272c}).
+  \item \textbf{Algorithmic Pluggability.} Dispatchers (\texttt{Greedy}, \texttt{Hungarian}, \texttt{GeneticVRPTW}) and idle repositioning policies (\texttt{StaticPosting}, \texttt{MEXCLP}, \texttt{DoubleQLearning}) adhere to stateless/resettable callback protocols swapped at runtime without modifying the simulation kernel.
+  \item \textbf{Zero Heavy-Framework Dependency.} The entire engine, pure-Python Lentz incomplete-beta / DP Wilcoxon inference library, neural/tabular RL, and async HTTP/SSE Mission Control server run strictly on Python 3.14 Standard Library + NumPy. Zero SciPy, PyTorch, or external web frameworks are imported.
+  \item \textbf{Strict Dimensional Unity.} Every routing and assignment objective is converted into \textbf{effective seconds}, placing free-flow traversal, congestion penalties, corridor-specific weather impedance, hazard weights, and SLA tardiness penalties on one commensurable scale.
+\end{enumerate}
+
+\subsection{Statement on strict data provenance}
+\begin{statement}{Provenance Commitment (AEG-RPT-001 Rev 1.0.0)}
+\sloppy
+All design projections from Rev 0.1.0 are retired. Every numerical value in this document is measured directly from \texttt{phase1\_experiments.json}, \texttt{heavy\_benchmarks.json}, \texttt{phase\_d\_burst\_eval\_v1\_archive.json}, \texttt{phase\_d\_burst\_eval.json}, \texttt{phase\_d\_nyc\_traffic\_grid.json}, \texttt{manhattan\_traffic\_profile.json}, and the 58-test suite (\texttt{unittest}). Pre-registered hypothesis evaluation strictly enforces disjoint RL training seeds (\texttt{1000..1059}) vs.\ held-out evaluation seeds (\texttt{1..20}). Where data falsify pre-registered Hypothesis H2, both the negative result and its mechanistic cause (Limitation L13) are reported faithfully without post-hoc threshold manipulation.
+\end{statement}
+
+\subsection{Abbreviations and document family}
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}>{\bfseries}l@{\hspace{1.4em}}p{10.8cm}@{}}
+\toprule
+Abbreviation & Definition \\
+\midrule
+CRN  & Common Random Numbers across paired policy arms \\
+EWMA & Exponentially Weighted Moving Average congestion damping filter \\
+FSM  & Finite-State Machine (6-state physical fleet agent lifecycle) \\
+HPA* & Hierarchical Pathfinding A* using inter-cluster entrance portals \\
+MEXCLP & Maximum Expected Covering Location Problem (Daskin 1983 baseline) \\
+OSM  & OpenStreetMap directed urban road topology (1,529 nodes, 1,974 edges) \\
+SLA  & Service-Level Agreement (response threshold by incident severity category) \\
+SSE  & Server-Sent Events live telemetry streaming protocol \\
+VRPTW & Vehicle Routing Problem with Time Windows \\
+\bottomrule
+\end{tabular}
+\caption{Key abbreviations and operational terminology used in Rev 1.0.0.}
+\end{table}
+
+\begin{table}[H]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Document / Artifact & Revision & Status & Scope \\
+\midrule
+\texttt{AEG-RPT-001} (Proposal) & Rev 0.1.0 & Superseded & Initial system proposal \& projected targets \\
+\texttt{AEG-RPT-001} (Final Report) & Rev 1.0.0 & \textbf{Current} & Verified architecture, UML/DFD/ER, empirical proof \\
+\texttt{Aether/experiments/results/*.json} & \texttt{aeg-bench-1} & Archived & Canonical machine-readable empirical datasets \\
+\texttt{manhattan\_traffic\_profile.json} & \texttt{aeg-traffic-1} & Cached & Offline 1-wk DOT speeds + 28-day NYPD collisions \\
+\bottomrule
+\end{tabular}}
+\caption{Controlled documentation and artifact baseline.}
+\end{table}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 2: PROBLEM FORMULATION & HARD INVARIANTS
+% =====================================================================
+\section{Problem Formulation and Hard Invariants}
+\label{sec:problem}
+
+\subsection{Time-dependent priced graph and corridor physics}
+The transport network is represented as a sparse directed multigraph $G = (V, E)$. Each directed road segment $e = (u, v) \in E$ stores geometric length $d_e$ (m), free-flow traversal duration $\ell_e = d_e / v_e^{\mathrm{free}}$ (s), terrain classification $\tau_e$, fleet occupancy density $\rho_{\mathrm{fleet}}(e, t) \in [0, 1]$, diurnal background density $\rho_{\mathrm{bg}}(e, t) \in [0, 0.90]$, hazard indicator $H_e(t) \in \{0, 1\}$, street metadata (e.g., snow priority / flood zone status), and open/closed state $\text{open}(e,t) \in \{\text{true}, \text{false}\}$.
+
+Fleet density and real-world NYC background traffic blend via probabilistic independence union rather than naive clipping:
+\begin{equation}
+  \rho_e(t) = 1 - \bigl(1 - \rho_{\mathrm{bg}}(e, t)\bigr)\bigl(1 - \rho_{\mathrm{fleet}}(e, t)\bigr) \in [0, 1].
+  \label{eq:rho-blend}
+\end{equation}
+Notice that when $\rho_{\mathrm{bg}}(e, t) = 0$ (pre-traffic baseline scenarios), Eq.~\eqref{eq:rho-blend} reduces identically to $\rho_{\mathrm{fleet}}(e, t)$, preserving strict backward compatibility.
+
+The dynamic edge traversal cost $c(e, t)$ in effective seconds combines length, terrain, effective siren-attenuated congestion, corridor-specific weather impedance $\omega_{\mathrm{eff}}(e, W_t)$, and active road hazard penalties:
+\begin{equation}
+  c(e, t) =
+  \begin{cases}
+    \max\Bigl(\varepsilon,\; \ell_e\,\tau_e\,\bigl(1 + \alpha_{\mathrm{eff}}\,\rho_e(t)\bigr)\,\omega_{\mathrm{eff}}(e, W_t)\Bigr) + \beta\,H_e(t), & \text{if }\text{open}(e,t), \\[4pt]
+    +\infty, & \text{otherwise},
+  \end{cases}
+  \label{eq:edge-cost}
+\end{equation}
+with calibrated parameters (\texttt{CostModelParameters}): $\alpha = 0.85$, $\alpha_{\mathrm{eff}} = \alpha \cdot 0.35$ when emergency sirens are active (or $\alpha$ otherwise), $\beta = 45.0\text{ s}$, and $\varepsilon = 10^{-4}\text{ s}$ preventing zero-weight cycles. Rather than a uniform scalar across the city, $\omega_{\mathrm{eff}}(e, W_t)$ models physically distinct corridor shifts: during snowstorms, designated NYC priority arteries (\texttt{Broadway}, \texttt{Central Park West}, \texttt{5th Ave}, etc.) maintain $1.10\times$ impedance due to salting/plowing, whereas exposed highways reach $2.50\times$ and secondary avenues $2.15\times$; during heavy rain, low-lying waterfront streets (\texttt{FDR Drive}, \texttt{West St}) suffer $1.85\times$ flash ponding while grade-separated highways remain $1.15\times$.
+
+\subsection{EWMA congestion filtering and active-edge evolution}
+Instantaneous road densities exhibit heavy shot noise on fine discrete ticks. AetherGrid applies an Exponentially Weighted Moving Average filter updated sparsely over active edges:
+\begin{equation}
+  \rho_{\mathrm{fleet}}(e, t + \Delta t) = \lambda_{\mathrm{ewma}}\,\rho_{\mathrm{inst}}(e, t) + (1 - \lambda_{\mathrm{ewma}})\,\rho_{\mathrm{fleet}}(e, t),
+\end{equation}
+where only edges currently carrying vehicles or non-zero decaying occupancy (\texttt{active\_edges}, sorted deterministically) are stepped each tick, eliminating unnecessary $O(|E|)$ sweeps. Empirical Phase 1 tests confirm variance reduction from $0.2400$ to $0.0339$ ($85.89\%$).
+
+\subsection{Admissible A* heuristic proof}
+For any node $n \in V$ and goal $g \in V$ under Euclidean coordinates $(x, y)$ and global network top speed $v_{\max} = \max_{e \in E} v_e^{\mathrm{free}}$, AetherGrid defines:
+\begin{equation}
+  h(n, g) = \frac{\|(x_n, y_n) - (x_g, y_g)\|_2}{v_{\max}}.
+  \label{eq:astar-h}
+\end{equation}
+Because $\tau_e \ge 1.0$, $\alpha_{\mathrm{eff}}\rho_e(t) \ge 0$, $\omega_{\mathrm{eff}} \ge 1.0$, $\beta H_e(t) \ge 0$, and straight-line Euclidean distance never exceeds shortest graph path length, $h(n, g) \le c^\star(n, g)$ holds unconditionally for all open graphs. Across \textbf{2,462} randomized origin--destination pairs tested in \texttt{phase1\_experiments.json}, \textbf{0 admissibility violations} occurred ($100\%$ proven; mean $h/c^\star = 0.3384$, min $= 0.0949$, max $= 0.8168$).
+
+\subsection{Weighted latency and SLA evaluation objectives}
+Let $\mathcal{I}$ denote all arrived incidents over evaluation horizon $T$. For incident $j \in \mathcal{I}$ arriving at $t^{\mathrm{arr}}_j$ with base priority weight $w_j$ and SLA deadline $D_j$, let $t^{\mathrm{reach}}_j$ be first unit arrival on scene and response time $r_j = t^{\mathrm{reach}}_j - t^{\mathrm{arr}}_j$. The primary metrics are:
+\begin{equation}
+  \bar{R} = \frac{1}{|\mathcal{I}|}\sum_{j \in \mathcal{I}} r_j, \qquad
+  \bar{R}_w = \frac{\sum_{j \in \mathcal{I}} w_j\,r_j}{\sum_{j \in \mathcal{I}} w_j}, \qquad
+  \mathrm{SLA} = \frac{1}{|\mathcal{I}|}\sum_{j \in \mathcal{I}} \mathbf{1}[r_j \le D_j],
+\end{equation}
+evaluated alongside fleet total propulsion energy $E_{\mathrm{tot}}$ (MJ) computed physically from aerodynamic drag, rolling resistance, and vehicle tare power.
+
+\subsection{Five hard runtime invariants (I1--I5)}
+Every simulation run is continuously audited against five formal system invariants:
+\begin{invariant}[Safe Mid-Edge Rerouting \& Zero Forbidden Entry]
+Upon edge closure $(u, v)$, agents on adjacent intersections replan immediately (lag $\le 1$ tick); any agent mid-way across $(u, v)$ completes its grace exit onto $v$ and reroutes at $v$ without entering any closed edge thereafter.
+\end{invariant}
+\begin{invariant}[Finite Positive Battery SoC]
+Vehicle state-of-charge satisfies $0 < \mathrm{SoC}_i(t) \le 1.0$ throughout every operational tick via proactive diversion to nearest open charging station into \texttt{SEEKING\_CHARGER}.
+\end{invariant}
+\begin{invariant}[Role-Compatibility \& Exclusive Assignment]
+Every dispatched pair $(a_i, \text{inc}_j)$ satisfies $\text{role}(a_i) \in \text{eligible}(\text{inc}_j)$, and at most one unit serves an active incident slot simultaneously.
+\end{invariant}
+\begin{invariant}[Byte-Identical CRN Reproducibility]
+Fixed seed configurations yield byte-identical canonical JSON metric logs and SHA-256 hashes across sequential runs, 4-worker parallel pools, and live Mission Control streaming.
+\end{invariant}
+\begin{invariant}[Exact Hungarian Batch Optimality vs.\ Greedy]
+Within every dispatch window $(m, k)$, the $(m+k)\times(m+k)$ Hungarian solution achieves lower or equal shared batch objective cost than myopic Greedy, verified simultaneously with dual feasibility $u_i + v_j \le C_{ij}$ and $\sum u + \sum v = C^\star$.
+\end{invariant}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 3: SOFTWARE ARCHITECTURE & ENGINEERING MODELS
+% =====================================================================
+\section{Software Architecture and Software Engineering Models}
+\label{sec:arch}
+
+\subsection{Layered module architecture}
+AetherGrid AI follows strict dependency stratification (Figure~\ref{fig:arch}): raw external NYC feeds and OSM geometry feed the deterministic graph/physics layer (\texttt{Aether/core/}), which exposes an isolated graph-query and state API to pluggable routing/AI modules (\texttt{Aether/ai/}). A pure-NumPy statistical verification harness (\texttt{Aether/verification/}) and a zero-dependency HTTP+SSE Mission Control server (\texttt{Aether/web/}) sit above both.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=4.5mm and 6mm,
+  layer/.style={draw=navy,line width=0.8pt,rounded corners=3pt,fill=lightfill,
+                minimum width=13.6cm,minimum height=1.18cm,align=left,font=\sffamily\small},
+  sub/.style={draw=steel!85!black,line width=0.6pt,rounded corners=2pt,fill=white,
+              font=\sffamily\scriptsize,inner xsep=5pt,inner ysep=3.5pt,align=center},
+  arrow/.style={-{Stealth[length=2.2mm]},line width=0.75pt,color=navy}
+]
+% Layer 4: HMI & Verification
+\node[layer,label={[font=\sffamily\scriptsize\bfseries,text=navy,anchor=north west]north west:LAYER 4 — VERIFICATION HARNESS \& MISSION CONTROL HMI}] (L4) at (0,0) {};
+\node[sub] at (-4.3,-0.12) {\texttt{web/server.py + live\_sim.py}\\HTTP/SSE Streaming (Zero Framework)};
+\node[sub] at (0.1,-0.12) {\texttt{verification/stats.py}\\Exact Lentz-$t$, DP Wilcoxon, Holm};
+\node[sub] at (4.45,-0.12) {\texttt{verification/benchmark\_runner}\\4-Worker CRN \texttt{ProcessPool}};
+
+% Layer 3: AI & Dispatch
+\node[layer,below=5.5mm of L4,label={[font=\sffamily\scriptsize\bfseries,text=navy,anchor=north west]north west:LAYER 3 — PLUGGABLE ROUTING, OPTIMIZATION \& RL INTELLIGENCE}] (L3) {};
+\node[sub] at (-4.3,-1.88) {\texttt{core/routing + ai/hpa\_star}\\Dijkstra, Dyn/Bidirectional A*, HPA*};
+\node[sub] at (0.05,-1.88) {\texttt{ai/dispatchers.py + eta\_cache}\\$(m+k)\times(m+k)$ Hungarian + Duals};
+\node[sub] at (4.45,-1.88) {\texttt{ai/repositioning.py}\\Static, MEXCLP, Double-Q v2};
+
+% Layer 2: Simulation Kernel
+\node[layer,below=5.5mm of L3,label={[font=\sffamily\scriptsize\bfseries,text=navy,anchor=north west]north west:LAYER 2 — DISCRETE-EVENT SIMULATION KERNEL \& PHYSICS}] (L2) {};
+\node[sub] at (-4.55,-3.65) {\texttt{core/engine.py}\\Fixed-$\Delta t$ Loop \& I1--I5};
+\node[sub] at (-1.5,-3.65) {\texttt{core/agents.py}\\6-State FSM + CC-CV};
+\node[sub] at (1.55,-3.65) {\texttt{core/congestion.py}\\Active-Edge EWMA Blend};
+\node[sub] at (4.65,-3.65) {\texttt{core/rng.py}\\6-Stream \texttt{SeedSequence}};
+
+% Layer 1: Graph & Data
+\node[layer,below=5.5mm of L2,label={[font=\sffamily\scriptsize\bfseries,text=navy,anchor=north west]north west:LAYER 1 — SPATIAL TOPOLOGY, PRICING \& OFFLINE NYC OPEN DATA}] (L1) {};
+\node[sub] at (-4.4,-5.42) {\texttt{core/graph + osm\_loader}\\Manhattan 1,529V / 1,974E};
+\node[sub] at (-0.1,-5.42) {\texttt{core/pricing + hazards + weather}\\$c(e,t)$ \& Corridor Factors};
+\node[sub] at (4.35,-5.42) {\texttt{data/nyc\_traffic\_fetcher}\\DOT Speeds + NYPD Crashes};
+
+\draw[arrow] (L1.north) -- (L2.south);
+\draw[arrow] (L2.north) -- (L3.south);
+\draw[arrow] (L3.north) -- (L4.south);
+\end{tikzpicture}
+\caption{Realized four-layer clean architecture of AetherGrid AI (Python 3.14 Stdlib + NumPy).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Requirements use cases and functional boundaries}
+System actors encompass emergency dispatch operators, autonomous/human fleet responders, benchmark researchers, and automated NYC Open Data ingestion jobs. Figure~\ref{fig:usecase} captures all actor boundaries across topology initialization, live disruption injection, algorithmic policy selection, and deterministic evaluation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.48\textheight,keepaspectratio]{../docs/User_Case_Diagram.pdf}
+\caption{System Use Case diagram spanning Mission Control operations, disruption injection, and statistical benchmarking.}
+\label{fig:usecase}
+\end{figure}
+\FloatBarrier
+
+\subsection{Data flow architecture (DFD Levels 0, 1, and 2)}
+Figures~\ref{fig:dfd0}, \ref{fig:dfd1}, and \ref{fig:dfd2} trace data lineage from Level-0 external context down to Level-2 telemetry, dispatch optimization, and verification pipelines.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth,height=0.35\textheight,keepaspectratio]{"../docs/DFD_diagram Level 0.pdf"}
+\caption{Context Data Flow Diagram (DFD Level 0) illustrating external operator controls, cached NYC feeds, and telemetry outputs.}
+\label{fig:dfd0}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth,height=0.40\textheight,keepaspectratio]{"../docs/DFD_diagram Level 1.pdf"}
+\caption{Subsystem Data Flow Diagram (DFD Level 1) across graph ingestion, congestion/pricing, dispatch matching, and verification.}
+\label{fig:dfd1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{"../docs/DFD_diagram Level 2.pdf"}
+\caption{Detailed Data Flow Diagram (DFD Level 2) showing exact dispatch matrix generation, Double-Q update flow, and CRN aggregation.}
+\label{fig:dfd2}
+\end{figure}
+\FloatBarrier
+
+\subsection{Entity-relationship and object-oriented domain design}
+Core entities—\texttt{DirectedGraph}, \texttt{NodeData}, \texttt{EdgeData}, \texttt{Agent}, \texttt{Incident}, \texttt{TrafficProfile}, \texttt{SimulationEngine}, and dispatch/policy abstractions—map cleanly between the conceptual ER schema (Figure~\ref{fig:er}) and concrete Python class architecture (Figure~\ref{fig:class}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../docs/aethergrid_er_diagram.pdf}
+\caption{Entity-Relationship schema governing network topology, fleet agents, incident streams, and telemetry artifacts.}
+\label{fig:er}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.44\textheight,keepaspectratio]{../docs/class_diagram.pdf}
+\caption{Object-oriented Class Diagram detailing core simulation kernel, pluggable dispatchers, RL policies, and verification classes.}
+\label{fig:class}
+\end{figure}
+\FloatBarrier
+
+\subsection{Dynamic behavioral interactions and execution lifecycle}
+Figures~\ref{fig:seq}, \ref{fig:collab}, \ref{fig:act1}, and \ref{fig:act2} document inter-object message passing during a live tick, multi-component collaboration, routing/dispatch workflows, and offline traffic calibration / verification execution.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.42\textheight,keepaspectratio]{../docs/sequence_diagram.pdf}
+\caption{Sequence Diagram showing real-time event progression across \texttt{SimulationEngine}, \texttt{ETACache}, \texttt{HungarianDispatcher}, and Mission Control SSE.}
+\label{fig:seq}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.42\textheight,keepaspectratio]{../docs/collaboration_diagram.pdf}
+\caption{Collaboration Diagram mapping structural object associations and synchronous/asynchronous call paths.}
+\label{fig:collab}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[page=1,width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{../docs/aethergrid_activity_diagrams.pdf}
+\caption{Activity Diagram (Part 1): Vehicle dispatch, dynamic corridor rerouting, and CC-CV charging swimlanes.}
+\label{fig:act1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[page=2,width=0.95\textwidth,height=0.42\textheight,keepaspectratio]{../docs/aethergrid_activity_diagrams.pdf}
+\caption{Activity Diagram (Part 2): Double-Q learning loop, multi-worker CRN runner, and statistical hypothesis pipeline.}
+\label{fig:act2}
+\end{figure}
+\FloatBarrier
+
+\subsection{Physical runtime deployment}
+All computations execute inside a self-contained runtime with zero external daemon dependencies, supporting parallel worker pools for verification runs alongside asynchronous browser visualization (Figure~\ref{fig:deploy}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth,height=0.42\textheight,keepaspectratio]{../docs/deployment_diagram.pdf}
+\caption{Deployment Diagram illustrating headless multi-core benchmark worker nodes and single-binary Mission Control HTTP+SSE delivery.}
+\label{fig:deploy}
+\end{figure}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 4: SIMULATION KERNEL, PHYSICS & NYC OPEN DATA
+% =====================================================================
+\section{Discrete-Event Kernel, Physics, and NYC Traffic Modeling}
+\label{sec:sim}
+
+\subsection{Six-state hybrid finite-state machine}
+Every autonomous unit evolves through a verified 6-state lifecycle (\texttt{AgentStatus}): \texttt{IDLE}, \texttt{EN\_ROUTE}, \texttt{SERVICING}, \texttt{RETURNING}, \texttt{SEEKING\_CHARGER}, and \texttt{RELOCATING} (Figure~\ref{fig:fsm}). Critically, emergency dispatches may preempt \texttt{IDLE} and \texttt{RELOCATING} vehicles mid-relocation (finishing only their active edge per Invariant I1), while \texttt{SEEKING\_CHARGER} protects Battery SoC bounds (Invariant I2).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.6cm and 2.3cm,
+  state/.style={draw=navy,line width=0.8pt,rounded corners=4pt,fill=lightfill,
+                minimum width=2.8cm,minimum height=0.88cm,align=center,font=\sffamily\footnotesize\bfseries,text=navy},
+  chg/.style={draw=brick,line width=0.8pt,rounded corners=4pt,fill=brick!10,
+              minimum width=2.9cm,minimum height=0.88cm,align=center,font=\sffamily\footnotesize\bfseries,text=brick},
+  edge/.style={-{Stealth[length=2mm]},line width=0.7pt,color=black!75},
+  lbl/.style={font=\sffamily\scriptsize,fill=white,inner sep=1.5pt}
+]
+\node[state] (idle) {\texttt{IDLE}\\{\scriptsize Post / Available}};
+\node[state,right=2.8cm of idle] (enr) {\texttt{EN\_ROUTE}\\{\scriptsize Sirens / Weighted ETA}};
+\node[state,right=2.8cm of enr] (srv) {\texttt{SERVICING}\\{\scriptsize On-Scene Stabilization}};
+\node[state,below=1.8cm of idle] (rel) {\texttt{RELOCATING}\\{\scriptsize Idle Policy Move}};
+\node[chg,below=1.8cm of enr] (chg) {\texttt{SEEKING\_CHARGER}\\{\scriptsize Low-SoC / CC-CV}};
+\node[state,below=1.8cm of srv] (ret) {\texttt{RETURNING}\\{\scriptsize Depot / Base Transit}};
+
+\draw[edge] (idle) -- node[lbl,above]{Batch Assign} (enr);
+\draw[edge] (enr) -- node[lbl,above]{Arrive Scene} (srv);
+\draw[edge] (srv.south) -- node[lbl,right]{Service End} (ret.north);
+\draw[edge] (ret.north west) -- node[lbl,pos=0.35,above,sloped]{Return Complete} (idle.south east);
+\draw[edge,bend left=14] (idle) to node[lbl,right]{RL / MEXCLP Move} (rel);
+\draw[edge,bend left=14] (rel) to node[lbl,left]{Arrive Sector} (idle);
+\draw[edge,color=steel!85!black,line width=0.85pt] (rel.north east) -- node[lbl,pos=0.73,above,sloped]{\color{steel!85!black}Preempt Dispatch} (enr.south west);
+\draw[edge,color=brick,bend right=12] (idle.south east) to node[lbl,pos=0.72,below,sloped]{\color{brick}$\mathrm{SoC} < \theta_{\mathrm{low}}$} (chg.north west);
+\draw[edge,color=brick] (ret.west) -- node[lbl,below]{$\mathrm{SoC} < \theta_{\mathrm{low}}$} (chg.east);
+\draw[edge,color=navy,bend left=32] (chg.west) to node[lbl,pos=0.25,below,sloped]{CC-CV Full} (idle.south);
+\end{tikzpicture}
+\caption{Implemented six-state hybrid vehicle FSM showing idle repositioning preemption and CC-CV battery recovery transitions.}
+\label{fig:fsm}
+\end{figure}
+
+\subsection{Propulsion physics and verified simulation tick loop}
+Vehicle energy draw per traversed edge integrates aerodynamic drag, rolling friction, and tare auxiliary power over instantaneous travel speed. Battery replenishment implements Constant-Current Constant-Voltage (CC-CV) tapering above $80\%$ SoC so depot fast-charging exhibits realistic diminishing marginal charge rates. Each fixed simulation step $\Delta t$ obeys a strict causal ordering (Figure~\ref{fig:loop}) to ensure deterministic replay across processes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  stepbox/.style={draw=navy,line width=0.75pt,rounded corners=3pt,fill=lightfill,
+                  minimum width=2.25cm,minimum height=0.95cm,align=center,font=\sffamily\scriptsize},
+  arr/.style={-{Stealth[length=2mm]},line width=0.75pt,color=navy}
+]
+\node[stepbox] (s1) {\textbf{1. Clocks \& Events}\\Incidents / Closures\\Real NYC Profile};
+\node[stepbox,right=4.5mm of s1] (s2) {\textbf{2. Traffic Step}\\Active-Edge EWMA\\Bg $\rho_{\mathrm{bg}}$ Blend};
+\node[stepbox,right=4.5mm of s2] (s3) {\textbf{3. Physics Move}\\Traversal + SoC\\CC-CV + I1 Exit};
+\node[stepbox,right=4.5mm of s3] (s4) {\textbf{4. Batch Match}\\Every $\Delta$\,s Dispatch\\Dual + I5 Audit};
+\node[stepbox,right=4.5mm of s4] (s5) {\textbf{5. Reposition}\\Idle Agents Move\\Invariants I1--I4};
+
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr] (s4) -- (s5);
+\draw[arr,rounded corners=4pt] (s5.south) -- ++(0,-0.45) -| node[pos=0.25,below,font=\sffamily\scriptsize\color{black!65}]{Advance $t \leftarrow t + \Delta t$; emit canonical SHA-256 log at horizon $T$} (s1.south);
+\end{tikzpicture}
+\caption{Causal discrete-event simulation loop with sparse congestion updates, CC-CV physics, batched matching, and invariant auditing.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Six-stream PRNG isolation}
+Common Random Numbers (CRN) must prevent an AI or RL policy's random exploratory actions from perturbing future incident arrival times or service durations. AetherGrid creates six independent \texttt{numpy.random.PCG64} streams via \texttt{SeedSequence(seed).spawn(6)}: \texttt{arrivals}, \texttt{service}, \texttt{marks}, \texttt{rl}, \texttt{ga}, and \texttt{weather}. Moreover, incident service durations are drawn eagerly at incident creation time rather than service onset, guaranteeing identical incident demand workloads across all four experimental arms.
+
+\subsection{Offline NYC Open Data traffic and collision calibration}
+For Phase E / Hydrogen empirical realism without brittle live network polling during simulations, \texttt{Aether/data/nyc\_traffic\_fetcher.py} performed a one-shot offline ingestion from NYC Open Data Socrata endpoints using stdlib \texttt{urllib.request}, persisting \texttt{Aether/data/\allowbreak manhattan\_traffic\_profile.json} (\texttt{aeg-traffic-1}):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Domain bounding box:} Lower--Midtown Manhattan ($40.70^\circ\text{--}40.80^\circ\text{N},\; -74.02^\circ\text{--}-73.94^\circ\text{W}$), partitioned into a $4\times 4$ spatial sector grid aligned with the RL/MEXCLP sectorization.
+  \item \textbf{NYC DOT Real-Time Traffic Speeds (\texttt{i4gi-tjb9}):} \textbf{13,801} valid sensor observations spanning 7 days (\texttt{2026-11-21} to \texttt{2026-11-28}), mapped into hourly background congestion densities $\rho_{\mathrm{bg}}(h, s) \in [0, 0.90]$ scaled gently by edge terrain (\texttt{HIGHWAY}: $1.10$, \texttt{ARTERIAL}: $1.00$, \texttt{URBAN}: $0.90$, \texttt{ALLEY/OFFROAD}: $0.65$).
+  \item \textbf{NYPD Motor Vehicle Collisions (\texttt{h9gi-nx95}):} \textbf{880} police crash reports spanning 28 days (\texttt{2026-10-28} to \texttt{2026-11-25}), generating hourly diurnal Poisson intensity multipliers (ranging from $0.3982\times$ at 03:00 to $1.6309\times$ at 13:00), hourly $4\times 4$ spatial demand heatmaps, and \textbf{57} severe multi-injury/fatal collision stranding templates (inducing multi-unit rescue + hazmat/corridor blockage bursts).
+\end{itemize}
+
+Figure~\ref{fig:nyc-diurnal} plots the exact measured 24-hour mean Manhattan background congestion $\bar{\rho}_{\mathrm{bg}}(h)$ and NYPD crash intensity curve extracted directly from \texttt{manhattan\_traffic\_profile.json}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\textwidth, height=5.8cm,
+  xlabel={Hour of Day (UTC/Local Window)},
+  ylabel={Mean Background Congestion $\bar{\rho}_{\mathrm{bg}}$},
+  xmin=0, xmax=23, ymin=0.15, ymax=0.62,
+  xtick={0,3,6,9,12,15,18,21,23},
+  grid=major, grid style={dashed,rulegray!60},
+  axis y line*=left,
+  legend style={at={(0.03,0.95)},anchor=north west,font=\sffamily\scriptsize,draw=rulegray,fill=white},
+  title={\sffamily\bfseries Measured 24-Hour NYC DOT Congestion ($\text{i4gi-tjb9}$) vs.\ Crash Multiplier ($\text{h9gi-nx95}$)}
+]
+\addplot[color=navy,line width=1.4pt,mark=*,mark size=1.6pt] coordinates {
+  (0,0.3908)(1,0.3268)(2,0.3255)(3,0.2755)(4,0.2295)(5,0.1978)
+  (6,0.2216)(7,0.2591)(8,0.3045)(9,0.3444)(10,0.3737)(11,0.3860)
+  (12,0.4101)(13,0.4236)(14,0.4456)(15,0.5021)(16,0.5493)(17,0.5577)
+  (18,0.5328)(19,0.4757)(20,0.4476)(21,0.4376)(22,0.3982)(23,0.4216)
+};
+\addlegendentry{Mean Congestion $\bar{\rho}_{\mathrm{bg}}(h)$}
+\end{axis}
+\begin{axis}[
+  width=0.92\textwidth, height=5.8cm,
+  xmin=0, xmax=23, ymin=0.30, ymax=1.75,
+  axis y line*=right, axis x line=none,
+  ylabel={Crash Arrival Multiplier},
+  ylabel near ticks, yticklabel pos=right,
+  legend style={at={(0.97,0.95)},anchor=north east,font=\sffamily\scriptsize,draw=rulegray,fill=white}
+]
+\addplot[color=brick,line width=1.3pt,dashed,mark=square*,mark size=1.5pt] coordinates {
+  (0,0.8455)(1,0.6982)(2,0.5564)(3,0.3982)(4,0.4145)(5,0.4691)
+  (6,0.4855)(7,0.7418)(8,1.0527)(9,1.2600)(10,1.1618)(11,1.1236)
+  (12,1.2491)(13,1.6309)(14,1.5873)(15,1.3418)(16,1.1891)(17,1.3582)
+  (18,1.3800)(19,1.3309)(20,1.1236)(21,0.9709)(22,0.8182)(23,0.8127)
+};
+\addlegendentry{Hourly Crash Multiplier}
+\end{axis}
+\end{tikzpicture}
+\caption{Measured diurnal Manhattan congestion profile (13,801 DOT observations) and NYPD crash intensity curve (880 reports) cached in \texttt{manhattan\_traffic\_profile.json}.}
+\label{fig:nyc-diurnal}
+\end{figure}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 5: ALGORITHMIC FRAMEWORK & RL v2 CALIBRATION
+% =====================================================================
+\section{Algorithmic Framework and RL v2 Calibration}
+\label{sec:algo}
+
+\subsection{Dynamic pathfinding suite and multi-scale benchmark}
+AetherGrid implements five verified shortest-path engines: standard Dijkstra, Dynamic A* (admissible Eq.~\eqref{eq:astar-h}), Weighted A* ($\varepsilon = 2.5$), Exact Optimal Bidirectional A* (corrected from early $1.5\times$ early-stopping bugs to provably exact stopping condition $\min_f \ge \text{best\_cost} \lor \min_b \ge \text{best\_cost}$ with single-side minimum-priority expansion), and Dynamic Entrance-Portal HPA* bounding abstract portals strictly below $0.25\,|V|$ with dirty-chunk invalidation under weather, congestion, and closure drift.
+
+Table~\ref{tab:routing-bench} and Figure~\ref{fig:routing-bench} summarize measured throughput, tail latency, and search-space pruning across four topologies from \texttt{heavy\_benchmarks.json}. Dynamic A* sustains $254.47\text{ QPS}$ ($3.839\text{ ms}$ mean) on $16\times 16$ grids ($1.91\times$ speedup over Dijkstra), $99.12\text{ QPS}$ on $32\times 32$ ($2.95\times$ speedup, $58.7\%$ pruned), and $49.53\text{ QPS}$ on real 1,529-node Manhattan OSM road geometry while finding identical mean path lengths to Dijkstra across all topologies. Furthermore, dynamic detour tests across 30 randomized corridor closures recorded $30 / 30$ reroutes in $0.570\text{ ms}$ mean latency ($0.852\text{ ms}$ max) and $1.150\times$ average detour ratio.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Topology ($|V|, |E|$) & Solver & QPS & Mean (ms) & $p_{95}$ (ms) & Expanded & Path Len \\
+\midrule
+Grid $16\times 16$ & Dijkstra          & 133.74 &  7.335 & 13.483 & 119.19 & 11.19 \\
+(256V, 960E)       & \textbf{Dynamic A*} & \textbf{254.47} & \textbf{3.839} & \textbf{8.799} & \textbf{49.77} & 11.19 \\
+                   & Bidirectional A*  & 112.91 &  8.627 & 17.804 &  94.15 & 11.19 \\
+\midrule
+Grid $32\times 32$ & Dijkstra          &  33.65 & 29.166 & 52.120 & 542.98 & 24.68 \\
+(1,024V, 3,968E)   & \textbf{Dynamic A*} & \textbf{99.12} & \textbf{9.869} & \textbf{23.204} & \textbf{224.35} & 24.68 \\
+                   & Bidirectional A*  &  37.79 & 25.922 & 62.334 & 456.99 & 24.68 \\
+\midrule
+Grid $50\times 50$ & Dijkstra          &  19.94 & 49.135 & 126.524 & 1,143.42 & 34.29 \\
+(2,500V, 9,800E)   & \textbf{Dynamic A*} & \textbf{33.23} & \textbf{29.536} & \textbf{86.142} & \textbf{462.45} & 34.29 \\
+                   & Bidirectional A*  &  11.82 & 83.081 & 247.982 &   946.69 & 34.29 \\
+\midrule
+Manhattan OSM      & Dijkstra          &  40.61 & 23.973 & 43.982 & 762.98 & 56.74 \\
+(1,529V, 1,974E)   & \textbf{Dynamic A*} & \textbf{49.53} & \textbf{19.633} & \textbf{41.914} & \textbf{542.50} & 56.74 \\
+                   & Bidirectional A*  &  21.70 & 44.978 & 95.124 & 1,108.47 & 56.74 \\
+\bottomrule
+\end{tabular}
+\caption{Measured multi-scale routing solver performance (\texttt{heavy\_benchmarks.json}). Zero Bellman-Ford or Floyd-Warshall solvers are used.}
+\label{tab:routing-bench}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=7pt, width=0.88\textwidth, height=5.4cm,
+  ylabel={Mean Expanded Nodes / Query},
+  symbolic x coords={Grid 16x16, Grid 32x32, Grid 50x50, Manhattan OSM},
+  xtick=data, ymin=0, ymax=1300,
+  legend style={at={(0.03,0.95)},anchor=north west,font=\sffamily\scriptsize,draw=rulegray,fill=white},
+  grid=major, grid style={dashed,rulegray!60},
+  title={\sffamily\bfseries Search-Space Pruning Across Topologies (Dynamic A* vs.\ Dijkstra \& Bidirectional A*)}
+]
+\addplot[fill=rulegray!70,draw=black!60] coordinates {(Grid 16x16,119.19)(Grid 32x32,542.98)(Grid 50x50,1143.42)(Manhattan OSM,762.98)};
+\addplot[fill=navy!80,draw=navy] coordinates {(Grid 16x16,49.77)(Grid 32x32,224.35)(Grid 50x50,462.45)(Manhattan OSM,542.50)};
+\addplot[fill=steel!75,draw=steel!85!black] coordinates {(Grid 16x16,94.15)(Grid 32x32,456.99)(Grid 50x50,946.69)(Manhattan OSM,1108.47)};
+\legend{Dijkstra, Dynamic A* (Admissible), Bidirectional A*}
+\end{axis}
+\end{tikzpicture}
+\caption{Measured mean node expansions per shortest-path query across synthetic grids and real Manhattan OSM road geometry.}
+\label{fig:routing-bench}
+\end{figure}
+
+\subsection{Exact $(m+k)\times(m+k)$ deferral-cost Hungarian dispatcher}
+Myopic greedy dispatch assigns the highest-priority open call first to its closest eligible unit without global lookahead, frequently stranding distant incidents when supply matches demand closely. AetherGrid eliminates both burst starvation and forced incompatible role matches by solving an expanded $(m+k) \times (m+k)$ assignment matrix every $\Delta$ seconds across $m$ dispatchable units and $k$ buffered incidents:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  mat/.style={draw=navy,line width=0.8pt,minimum width=4.6cm,minimum height=2.2cm,align=center,font=\sffamily\footnotesize},
+  lbl/.style={font=\sffamily\small\bfseries,text=navy}
+]
+\node[mat,fill=navy!10] (tl) {\textbf{Block $A$ ($m \times k$): Real Match}\\
+$c_{ij} = w_j \bigl(\eta_{ij} + \mu \max(0, t + \eta_{ij} - D_j)\bigr)$\\
+{\scriptsize or $M_{\mathrm{forbid}} = 10^9$ if ineligible / $\infty$}};
+\node[mat,fill=lightfill,right=0pt of tl] (tr) {\textbf{Block $B$ ($m \times m$): Unit Idle}\\
+Diagonal $= 0.0\text{ s}$ (unit $i$ waits);\\
+Off-diagonal $= M_{\mathrm{forbid}} = 10^9$};
+\node[mat,fill=steel!14,below=0pt of tl] (bl) {\textbf{Block $C$ ($k \times k$): Deferral}\\
+Diagonal $= d_j = w_j\bigl(U_{\mathrm{def}} + \mu \max(0, t + \Delta - D_j)\bigr)$\\
+{\scriptsize ($U_{\mathrm{def}} = 3600\text{ s}$); Off-diag $= M_{\mathrm{forbid}}$}};
+\node[mat,fill=rulegray!20,below=0pt of tr] (br) {\textbf{Block $D$ ($k \times m$): Slack Zero}\\
+Identically $0.0\text{ s}$\\
+{\scriptsize Balances $(m+k) \times (m+k)$ square form}};
+
+\node[lbl,above=4pt of tl] {$k$ Buffered Incidents};
+\node[lbl,above=4pt of tr] {$m$ Dummy Hold Slots};
+\node[lbl,left=4pt of tl,rotate=90,anchor=south] {$m$ Units};
+\node[lbl,left=4pt of bl,rotate=90,anchor=south] {$k$ Defer Slots};
+\end{tikzpicture}
+\caption{Exact $(m+k)\times(m+k)$ Hungarian block cost matrix architecture guaranteeing feasibility, deferral flexibility, and dual certification.}
+\label{fig:hungarian}
+\end{figure}
+
+Every solved window runs $O((m+k)^3)$ Jonker--Volgenant / Hungarian dual propagation $(u, v)$ and asserts both exact dual feasibility ($u_i + v_j \le C_{ij}$ for all $i, j$ and $\sum u + \sum v = C^\star$) and \textbf{Invariant I5} optimality against the shared objective evaluated on Greedy pairs. A complementary Genetic Algorithm VRPTW dispatcher using isolated \texttt{rng.ga} streams is retained as an exploratory sequence planner.
+
+\subsection{Idle fleet repositioning and RL v2 redesign}
+Between dispatches, idle units may remain stationary (\texttt{StaticPosting}), follow Daskin's classical covering rule (\texttt{MEXCLPPolicy}), or consult tabular Double Q-Learning (\texttt{DoubleQLearningPolicy}). Following Phase D v1 where excessive deadheading elevated energy consumption $+30.67\%$ above the pre-registered $25\%$ cap, Stage 3 (Hydrogen) implemented RL v2 calibration inside \texttt{Aether/ai/repositioning.py}:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Compact 4-tuple state:} $s = (\text{sector\_id},\; \text{is\_overcrowded},\; \text{deficit\_dir},\; \text{rush\_phase})$ across actions $\{\text{STAY}, \text{N}, \text{S}, \text{E}, \text{W}\}$, reducing tabular sparsity (\texttt{33}--\texttt{42} visited states across 60 episodes).
+  \item \textbf{Fixed $E_{\mathrm{move\_ref}} = 1.0\text{ MJ}$ reward scaling \& local credit:}
+  \begin{equation}
+    r_{i,t} = \mathrm{clip}\!\left(-w_{\mathrm{resp}}\,\tilde{r}_i + w_{\mathrm{sla}}\,b^{\mathrm{sla}}_i + w_{\mathrm{cov}}\,\Delta\Phi_t - w_{\mathrm{energy}}\,\frac{\Delta E_i}{1.0\text{ MJ}},\; -10,\; +10\right),
+    \label{eq:rl-reward}
+  \end{equation}
+  with $w_{\mathrm{resp}} = 1.0$, $w_{\mathrm{sla}} = 0.6$, $w_{\mathrm{cov}} = 1.2$, $w_{\mathrm{energy}} = 0.35$, local agent assignment credit ($1.0$ direct, $0.25$ in-sector), and potential-based role coverage shaping $\Phi(\text{occ}) = \sum_z d_z(1 - q^{\mathrm{cov}_z}) - 0.15\,f_{\mathrm{over}}$ ($q = 0.35$).
+  \item \textbf{Idle-dwell guard \& MEXCLP fallback:} A $30.0\text{ s}$ minimum idle dwell (\texttt{min\_idle\_s}) prevents jittery thrashing, while rolling TD-error divergence monitoring guards fallback to role-aware MEXCLP (\texttt{fallback\_triggered = False} across all verified runs).
+\end{itemize}
+
+\subsection{CPU optimization and dirty-edge caching}
+By introducing sparse active-edge stepping in \texttt{CongestionManager}, dirty-edge partial invalidation in \texttt{ETACache}, and 4-worker \texttt{ProcessPoolExecutor} evaluation, benchmark throughput improved by $\approx 10\times$ while preserving byte-identical SHA-256 simulation digests between single-process and 4-worker runs.
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 6: MISSION CONTROL INTERFACE (HMI)
+% =====================================================================
+\section{Mission Control Human--Machine Interface}
+\label{sec:hmi}
+
+Mission Control runs purely on Python standard-library \texttt{http.server} + Server-Sent Events (SSE) feeding a single static SPA (\texttt{Aether/web/static/index.html}), eliminating external Node/React build chains while remaining live-interactive. Interactive features verified in Phase C/E tests include real-time road closures, hazmat/weather overrides, dispatcher switching, and a single-row live KPI engine measuring response time and Wilson 95\% SLA CIs strictly over \textbf{arrived incidents} (\texttt{arrival\_at\_scene\_s is not None}) so live operators observe real arrival metrics before prolonged on-scene service ends. Figures~\ref{fig:hmi-map} and \ref{fig:hmi-tele} capture Mission Control's spatial corridor visualization and real-time operational telemetry panels.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{../docs/assets/ImgStorage/MapPath.png}
+\caption{Mission Control spatial canvas displaying active road topology, dynamic shortest-path trajectories, vehicle statuses, and incident markers.}
+\label{fig:hmi-map}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth,height=0.46\textheight,keepaspectratio]{../docs/assets/ImgStorage/MetricAndTele.png}
+\caption{Mission Control live telemetry sidebar streaming arrival-based mean/weighted latency, SLA rates, fleet battery SoC, and policy controls over SSE.}
+\label{fig:hmi-tele}
+\end{figure}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 7: VERIFICATION, EMPIRICAL HYPOTHESES & SENSITIVITY
+% =====================================================================
+\section{Verification, Empirical Results, and Statistical Audit}
+\label{sec:vv}
+
+\subsection{Automated regression suite and determinism audit}
+Table~\ref{tab:unittest} records the verified automated test suite (\textbf{58 / 58 passing}). Independent determinism auditing (\texttt{determinism\_audit}) confirmed byte-identical canonical hash \texttt{054a929eff94272c...} across repeated headless executions, 4-worker parallel benchmark pools, and \texttt{LiveSimulation\allowbreak Controller}.
+
+\begin{table}[H]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Test Module & Tests Passing & Verified Scope \\
+\midrule
+\texttt{test\_phase1.py} & 11 / 11 & Admissible A*, dynamic pricing, EWMA damping, Invariants I1--I2 \\
+\texttt{test\_corridor\_closure.py} & 10 / 10 & Mid-edge grace exits, snow/rain priority corridor impedance \\
+\texttt{test\_phase\_a.py} & 9 / 9 & Bidir A* exactness, HPA* portal/dirty-chunk correctness, CC-CV physics \\
+\texttt{test\_phase\_b.py} & 9 / 9 & $(m+k)\times(m+k)$ Hungarian duals, Invariant I5, Double-Q CRN \\
+\texttt{test\_phase\_c.py} & 6 / 6 & Mission Control HTTP+SSE endpoints, live KPI arrival accounting \\
+\texttt{test\_phase\_d.py} & 8 / 8 & Pure-Python Lentz-$t$, DP Wilcoxon exactness ($<10^{-10}$), Holm, H3 \\
+\texttt{test\_phase\_e\_traffic.py} & 5 / 5 & NYC DOT/NYPD offline loader, $\rho_{\mathrm{bg}}$ independence blend \\
+\midrule
+\textbf{Total Verification Suite} & \textbf{58 / 58} & \textbf{All suites green (91.999 s full discovery runtime)} \\
+\bottomrule
+\end{tabular}}
+\caption{Complete automated unit and integration test inventory across Phases 1 and A--E.}
+\label{tab:unittest}
+\end{table}
+
+\subsection{Pure-Python statistical inference and confirmatory protocol}
+Statistical evaluation uses zero external libraries: exact Wilson binomial intervals, exact Student-$t$ one- and two-sided $p$-values computed via Lentz continued fraction regularized incomplete beta $I_x(\mathrm{df}/2, 1/2)$ (\texttt{EPS = 3e-12}), exact dynamic-programming Wilcoxon signed-rank probabilities, paired Cohen's $d_z = \bar{d}/s_d$, and 10,000-replicate paired bootstrap CIs. By pre-registration protocol, step-down Holm--Bonferroni familywise control ($\alpha = 0.05$) applies strictly to the two statistical hypotheses $\{\text{H1}, \text{H2}\}$ ($m = 2$); deterministic software invariant verification (\textbf{H3}) is evaluated separately without $p$-value adjustment.
+
+\subsection{Pre-registered empirical hypothesis outcomes (three $k=20$ studies)}
+All three empirical runs evaluate $k = 20$ strictly held-out CRN seeds (\texttt{1..20}) paired against disjoint RL training seeds (\texttt{1000..1019} in v1; \texttt{1000..1059} in v2 and NYC). Table~\ref{tab:k20-all} and Figures~\ref{fig:k20-arms}--\ref{fig:k20-energy} synthesize every measured outcome side by side.
+
+\begin{table}[H]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Evaluation Study & Policy Arm & Mean Resp (s) & Weighted Resp (s) & SLA (\%) & Energy (MJ) & Viol. \\
+\midrule
+\textbf{Pre-Traffic v1} & \texttt{greedy}            & 909.37 & 952.52 & 56.38 & 264.25 & 0 \\
+(\texttt{burst\_eval}, & \texttt{hungarian}         & 779.52 & 839.35 & 62.03 & 224.71 & 0 \\
+20 train eps)          & \texttt{hungarian\_mexclp}  & 790.60 & 863.64 & 60.09 & 296.24 & 0 \\
+                       & \texttt{hungarian\_doubleq} & \textbf{766.72} & \textbf{828.05} & \textbf{62.47} & 293.63 & 0 \\
+\midrule
+\textbf{Pre-Traffic v2} & \texttt{greedy}            & 909.37 & 952.52 & 56.38 & 264.25 & 0 \\
+(\texttt{burst\_eval}, & \texttt{hungarian}         & 779.52 & 839.35 & 62.03 & 224.71 & 0 \\
+RL v2, 60 eps)         & \texttt{hungarian\_mexclp}  & 791.14 & 864.02 & 60.09 & 295.76 & 0 \\
+                       & \texttt{hungarian\_doubleq} & 779.36 & 839.21 & 62.03 & 226.22 & 0 \\
+\midrule
+\textbf{Post-Traffic NYC} & \texttt{greedy}          & 363.59 & 386.31 & 79.60 & 187.99 & 0 \\
+(\texttt{nyc\_traffic\_grid}, & \textbf{\texttt{hungarian}} & \textbf{348.84} & \textbf{369.55} & 83.08 & \textbf{183.83} & 0 \\
+60 train eps)          & \texttt{hungarian\_mexclp}  & 411.32 & 426.86 & 81.48 & 310.68 & 0 \\
+                       & \texttt{hungarian\_doubleq} & 355.81 & 376.08 & \textbf{83.24} & 194.07 & 0 \\
+\bottomrule
+\end{tabular}}
+\caption{Complete side-by-side comparison across all three $k=20$ empirical studies (zero projected placeholders).}
+\label{tab:k20-all}
+\end{table}
+
+\begin{table}[H]\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllrrrrcl@{}}
+\toprule
+Study & Hyp. & Contrast & $\bar{d}$ (s) & 95\% CI (s) & $d_z$ & $p_{\mathrm{adj}}$ & $\Delta E$ & Verdict \\
+\midrule
+Pre-Traffic v1 & H1 & \texttt{hungarian - greedy} & $-129.85$ & $[-170.13, -89.57]$ & $-1.509$ & $2.0\times10^{-6}$ & $-15.0\%$ & \confirmed{} \\
+               & H2 & \texttt{doubleq - hungarian} & $-12.80$ & $[-27.48, +1.88]$ & $-0.408$ & $0.0418$ & $+30.67\%$ & \falsified{} \\
+\midrule
+Pre-Traffic v2 & H1 & \texttt{hungarian - greedy} & $-129.85$ & $[-170.13, -89.57]$ & $-1.509$ & $1.9\times10^{-6}$ & $-15.0\%$ & \confirmed{} \\
+               & H2 & \texttt{doubleq - hungarian} & $-0.16$ & $[-0.40, +0.08]$ & $-0.318$ & $0.0853$ & $+0.67\%$ & \falsified{} \\
+\midrule
+Post-Traffic NYC & H1 & \texttt{hungarian - greedy} & $-14.76$ & $[-27.67, -1.85]$ & $-0.535$ & $0.0272$ & $-2.2\%$ & \confirmed{} \\
+                 & H2 & \texttt{doubleq - hungarian} & $+6.97$ & $[+1.96, +11.98]$ & $+0.651$ & $0.9955$ & $+5.57\%$ & \falsified{} \\
+\bottomrule
+\end{tabular}}
+\caption{Confirmatory Holm--Bonferroni inference ($m=2,\; \alpha=0.05$) and energy constraint audit across all three $k=20$ runs.}
+\label{tab:holm}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=6.5pt, width=0.90\textwidth, height=5.8cm,
+  ylabel={Mean Response Time $\bar{R}$ (s)},
+  symbolic x coords={Pre-Traffic v1, Pre-Traffic v2, Post-Traffic NYC},
+  xtick=data, ymin=250, ymax=1160,
+  enlarge x limits=0.24,
+  legend style={at={(0.98,0.96)},anchor=north east,font=\sffamily\scriptsize,draw=rulegray,fill=white,legend columns=2},
+  grid=major, grid style={dashed,rulegray!60},
+  title={\sffamily\bfseries Confirmatory $k=20$ Mean Response Time Comparison Across Regimes}
+]
+\addplot[fill=rulegray!75,draw=black!60] coordinates {(Pre-Traffic v1,909.37)(Pre-Traffic v2,909.37)(Post-Traffic NYC,363.59)};
+\addplot[fill=navy!85,draw=navy] coordinates {(Pre-Traffic v1,779.52)(Pre-Traffic v2,779.52)(Post-Traffic NYC,348.84)};
+\addplot[fill=brick!70,draw=brick] coordinates {(Pre-Traffic v1,790.60)(Pre-Traffic v2,791.14)(Post-Traffic NYC,411.32)};
+\addplot[fill=steel!80,draw=steel!85!black] coordinates {(Pre-Traffic v1,766.72)(Pre-Traffic v2,779.36)(Post-Traffic NYC,355.81)};
+\legend{\texttt{greedy}, \texttt{hungarian}, \texttt{hungarian\_mexclp}, \texttt{hungarian\_doubleq}}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean incident response times across \texttt{burst\_eval} (v1, v2) and real NYC Open Data \texttt{nyc\_traffic\_grid}. Lower is better.}
+\label{fig:k20-arms}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=14pt, width=0.84\textwidth, height=4.8cm,
+  ylabel={Energy Overhead vs.\ \texttt{hungarian} (\%)},
+  symbolic x coords={RL v1 Burst, RL v2 Burst, RL v2 NYC, MEXCLP NYC},
+  xtick=data, ymin=0, ymax=78,
+  enlarge x limits=0.22,
+  grid=major, grid style={dashed,rulegray!60},
+  title={\sffamily\bfseries Repositioning Energy Penalty vs.\ Pre-Registered $+25\%$ Budget Cap}
+]
+\addplot[fill=brick!70,draw=brick] coordinates {(RL v1 Burst,30.67)(RL v2 Burst,0.67)(RL v2 NYC,5.57)(MEXCLP NYC,69.00)};
+\draw[dashed,brick,line width=1.1pt] (axis cs:RL v1 Burst,25) -- (axis cs:MEXCLP NYC,25) node[pos=0.52,above,font=\sffamily\scriptsize\bfseries,text=brick]{Pre-registered $+25\%$ Energy Cap};
+\end{axis}
+\end{tikzpicture}
+\caption{Energy overhead of proactive idle repositioning policies above pure \texttt{hungarian}: RL v2 calibration eliminates the v1 $+30.67\%$ breach and cuts MEXCLP's $+69.00\%$ burn down to $+5.57\%$.}
+\label{fig:k20-energy}
+\end{figure}
+
+Exploratory NYC contrasts further reinforce H1's superiority: \texttt{hungarian} improves SLA attainment by $+3.48\text{ pp}$ over \texttt{greedy} ($p = 0.0034$) while saving $2.2\%$ energy, and RL v2 \texttt{doubleq} decisively outperforms role-aware \texttt{mexclp} by $-55.52\text{ s}$ ($p < 10^{-5}$) while slashing energy burn from $+69.00\%$ to $+5.57\%$.
+
+\subsection{H3 deterministic disruption replay suite}
+Five adversarial disruption stress scenarios audit Invariants I1--I4 deterministically (Table~\ref{tab:h3}). All five scenarios pass with \textbf{0 invariant violations}, \textbf{0 unserved incidents}, reroute lags strictly $\le 1$ simulation tick, and $100\%$ SHA-256 replay agreement.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}lcrrrr@{}}
+\toprule
+Disruption Scenario & Lag (Ticks) & Replans & Violations & Unserved & Replay Match \\
+\midrule
+\texttt{bridge\_closure\_mid\_run}      & 0 & 17 & 0 & 0 & \confirmed[MATCH] \\
+\texttt{spatial\_hazmat\_corridor}     & 0 & 17 & 0 & 0 & \confirmed[MATCH] \\
+\texttt{blizzard\_weather\_shift}       & 0 & 16 & 0 & 0 & \confirmed[MATCH] \\
+\texttt{compound\_closure\_and\_burst}  & 1 & 17 & 0 & 0 & \confirmed[MATCH] \\
+\texttt{mid\_edge\_grace\_exit\_closure}& 1 & 17 & 0 & 0 & \confirmed[MATCH] \\
+\bottomrule
+\end{tabular}
+\caption{Measured H3 deterministic disruption suite results (\textbf{5 / 5 CONFIRMED}).}
+\label{tab:h3}
+\end{table}
+
+\subsection{Batch window and deadline penalty sensitivity sweep ($\Delta \times \mu$)}
+Table~\ref{tab:sweep} and Figure~\ref{fig:sweep} explore batch aggregation latency $\Delta \in \{5.0, 10.0, 20.0\}\text{ s}$ crossed with tardiness weight $\mu \in \{0.5, 2.0, 5.0\}$.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$\Delta$ (s) & $\mu$ & Mean Resp (s) & Weighted Resp (s) & SLA (\%) & Energy (MJ) \\
+\midrule
+\textbf{5.0} & \textbf{0.5} & \textbf{336.29} & \textbf{372.99} & 80.31 & \textbf{79.809} \\
+\textbf{5.0} & \textbf{2.0} & \textbf{336.29} & \textbf{372.99} & 80.31 & \textbf{79.809} \\
+5.0 & 5.0 & 337.80 & 374.84 & \textbf{81.05} & 80.693 \\
+\midrule
+10.0 & 0.5 & 341.21 & 377.60 & 80.31 & 79.890 \\
+10.0 & 2.0 & 341.21 & 377.60 & 80.31 & 79.890 \\
+10.0 & 5.0 & 342.83 & 379.60 & \textbf{81.05} & 80.814 \\
+\midrule
+20.0 & 0.5 & 349.77 & 388.07 & 78.71 & 80.167 \\
+20.0 & 2.0 & 349.58 & 387.81 & 78.71 & 80.263 \\
+20.0 & 5.0 & 349.53 & 387.64 & 80.31 & 81.622 \\
+\bottomrule
+\end{tabular}
+\caption{Measured sensitivity sweep across dispatch batch interval $\Delta$ and SLA tardiness weight $\mu$.}
+\label{tab:sweep}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.84\textwidth, height=5.0cm,
+  xlabel={Batch Window $\Delta$ (s)},
+  ylabel={Mean Response Time $\bar{R}$ (s)},
+  xtick={5,10,20}, xmin=3, xmax=22, ymin=333, ymax=353,
+  grid=major, grid style={dashed,rulegray!60},
+  legend style={at={(0.04,0.95)},anchor=north west,font=\sffamily\scriptsize,draw=rulegray,fill=white},
+  title={\sffamily\bfseries Batch Window Latency-Optimality Tradeoff Across $\mu$}
+]
+\addplot[color=navy,line width=1.4pt,mark=*,mark size=2pt] coordinates {(5,336.29)(10,341.21)(20,349.77)};
+\addplot[color=steel,line width=1.4pt,dashed,mark=triangle*,mark size=2.4pt] coordinates {(5,336.29)(10,341.21)(20,349.58)};
+\addplot[color=brick,line width=1.4pt,dotted,mark=square*,mark size=2pt] coordinates {(5,337.80)(10,342.83)(20,349.53)};
+\legend{$\mu = 0.5$, $\mu = 2.0$, $\mu = 5.0$}
+\end{axis}
+\end{tikzpicture}
+\caption{Optimal operating knee at $\Delta = 5.0\text{ s}$: widening batch intervals to $10\text{ s}$ or $20\text{ s}$ adds $\approx +\Delta/2$ holding delay without compensatory matching gains.}
+\label{fig:sweep}
+\end{figure}
+
+\subsection{Root-cause analysis of H2 falsification (Limitation L13)}
+Why did both classical \texttt{MEXCLP} ($+62.5\text{ s}$ in NYC) and calibrated RL \texttt{DoubleQ} ($+7.0\text{ s}$ in NYC) trail static-idle pure \texttt{Hungarian} on a real city traffic grid—even before counting energy? Analysis identifies four interacting structural causes:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Limitation L13 --- On-Scene Completion Without Hospital Transport Sinks.} Incidents terminate on scene rather than funneling units into fixed hospital drop-off sinks. Thus fleet units naturally settle along the city's true empirical spatial demand density $p(\mathrm{loc})$ without artificial hospital clustering.
+  \item \textbf{Asymmetric Spatial Poisson Gambling.} On a compact $4.8\text{ km}\times 4.8\text{ km}$ Lower--Midtown sector grid, predicting a sector shift yields small distance gains when right, whereas guessing wrong pushes an idle unit onto the wrong side of congested Manhattan corridors.
+  \item \textbf{Mid-Edge Transit Commitment \& Centroid Drag.} Preempted \texttt{RELOCATING} units must still finish active edges (Invariant I1) and get pulled from crash-dense arterials onto quiet interior sector anchor nodes.
+  \item \textbf{Self-Inflicted Corridor Congestion ($\rho_{\mathrm{fleet}}$).} Unnecessary deadheading injects physical fleet occupancy onto shared road segments, slowing other responding units via Eq.~\eqref{eq:rho-blend}.
+\end{enumerate}
+\FloatBarrier
+
+% =====================================================================
+%  SECTION 8: CONCLUSION & PRODUCTION RECOMMENDATION
+% =====================================================================
+\section{Conclusion and Production Engineering Recommendation}
+\label{sec:conclusion}
+
+AetherGrid AI delivers a rigorously deterministic, dependency-minimal urban dispatch simulation and real-time Mission Control engine verified across 58 tests, 2,462 admissibility checks, 13,801 NYC DOT speed observations, 880 NYPD crash templates, and three $k = 20$ paired statistical evaluations.
+
+\begin{verdictbox}{Production Engineering Recommendation}
+For dense urban cores exhibiting on-scene service equilibrium (Limitation L13), deploy \textbf{pure dynamic-priced $(m+k)\times(m+k)$ Hungarian batch dispatching at $\Delta = 5.0\text{ s},\; \mu = 2.0$} with \textbf{proactive idle repositioning disabled by default} (\texttt{StaticPosting} / stationary hold), retaining the \texttt{DoubleQLearningPolicy} module strictly as an experimental pluggable research arm. Future proactive intelligence should shift from idle physical deadheading toward \textbf{value-augmented Hungarian cost matrices} ($\tilde{c}_{ij} = c_{ij} + \gamma\,[V(\mathrm{orig}_i) - V(\mathrm{dest}_j)]$, zero empty miles) and evaluation on hospital-transport or wide-area rural topologies where genuine spatial sinks exist.
+\end{verdictbox}
+
+% =====================================================================
+%  REFERENCES
+% =====================================================================
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{hart1968}
+P.~E.~Hart, N.~J.~Nilsson, and B.~Raphael,
+``A formal basis for the heuristic determination of minimum cost paths,''
+\emph{IEEE Trans.\ Systems Science and Cybernetics}, vol.~4, no.~2, pp.~100--107, 1968.
+
+\bibitem{kuhn1955}
+H.~W.~Kuhn,
+``The Hungarian method for the assignment problem,''
+\emph{Naval Research Logistics Quarterly}, vol.~2, no.~1--2, pp.~83--97, 1955.
+
+\bibitem{daskin1983}
+M.~S.~Daskin,
+``A maximum expected covering location model: formulation, properties and heuristic solution,''
+\emph{Transportation Science}, vol.~17, no.~1, pp.~48--70, 1983.
+
+\bibitem{solomon1987}
+M.~M.~Solomon,
+``Algorithms for the vehicle routing and scheduling problems with time window constraints,''
+\emph{Operations Research}, vol.~35, no.~2, pp.~254--265, 1987.
+
+\bibitem{botea2004}
+A.~Botea, M.~M\"uller, and J.~Schaeffer,
+``Near optimal hierarchical path-finding,''
+\emph{Journal of Game Development}, vol.~1, no.~1, pp.~7--28, 2004.
+
+\bibitem{watkins1992}
+C.~J.~C.~H.~Watkins and P.~Dayan,
+``Q-learning,''
+\emph{Machine Learning}, vol.~8, no.~3--4, pp.~279--292, 1992.
+
+\bibitem{hasselt2010}
+H.~van Hasselt,
+``Double Q-learning,''
+\emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~23, pp.~2613--2621, 2010.
+
+\bibitem{little1961}
+J.~D.~C.~Little,
+``A proof for the queuing formula: $L = \lambda W$,''
+\emph{Operations Research}, vol.~9, no.~3, pp.~383--387, 1961.
+
+\end{thebibliography}
+
+% =====================================================================
+%  APPENDICES
+% =====================================================================
+\clearpage
+\appendix
+
+\section{Exact Cost, Physics, and Statistics Formulations}
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Pure-Python Student-$t$:} Evaluates $p_{\mathrm{2s}} = I_{\mathrm{df}/(\mathrm{df}+t^2)}(\mathrm{df}/2,\; 1/2)$ via Lentz continued fraction (\texttt{MAXIT = 200}, \texttt{EPS = 3e-12}, \texttt{FPMIN = 1e-300}), avoiding any SciPy dependency.
+  \item \textbf{Exact DP Wilcoxon Signed-Rank:} Enumerates exact signed-rank sum count distributions over nonzero paired differences $|d_r| > 0$.
+  \item \textbf{Wilson 95\% Binomial SLA Interval:} Closed-form score interval with $z = 1.96$ returned for both offline experiments and real-time Mission Control SSE frames.
+\end{itemize}
+
+\section{Measured Multi-Scale Routing \& Phase 1 Tables}
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item \textbf{Experiment 1 (Admissibility):} 2,462 randomized source--target checks, 0 violations, $h/c^\star \in [0.0949, 0.8168]$ (mean $0.3384$).
+  \item \textbf{Experiment 2 (EWMA):} Instantaneous density variance $0.2400 \to 0.0339$ smoothed ($85.89\%$ damping).
+  \item \textbf{Experiment 3 (Closures):} 30 randomized corridor cuts, 30/30 reroutes, $0$ Invariant I1 breaches, $0.570\text{ ms}$ mean latency ($0.852\text{ ms}$ max), $1.150\times$ mean detour ratio.
+\end{itemize}
+
+\section{Pre-Registered H1--H3 Statistical Protocol}
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+  \item Disjoint seed pools: RL/MEXCLP training seeds $\in [1000, 1059]$; held-out paired evaluation seeds $\in [1, 20]$ ($k = 20$, $\mathrm{df} = 19$).
+  \item Statistical confirmatory family fixed a priori to $[\text{H1}, \text{H2}]$ ($m = 2$) under step-down Holm--Bonferroni ($\alpha = 0.05$).
+  \item Energy gate on H2: mean fleet propulsion energy of \texttt{hungarian\_doubleq} must not exceed $+25\%$ relative to pure \texttt{hungarian}.
+  \item Deterministic H3 invariant suite audited independently over 5 disruption replay cases with zero $p$-value aggregation.
+\end{enumerate}
+
+\section{NYC Open Data Ingestion Provenance}
+Cached profile \texttt{Aether/data/\allowbreak manhattan\_traffic\_profile.json} (\texttt{schema = aeg-traffic-1}, \texttt{source = nyc\_open\_data\_\allowbreak i4gi-tjb9\_\allowbreak h9gi-nx95}):
+\begin{itemize}[leftmargin=1.5em,itemsep=3pt]
+  \item Bounding box: $[40.70, 40.80] \times [-74.02, -73.94]$ across $4 \times 4$ grid ($16$ spatial sectors).
+  \item DOT Speed rows ingested: \textbf{13,801} (\texttt{2026-11-21T23:18:10} to \texttt{2026-11-28T23:18:10}).
+  \item NYPD Crash rows ingested: \textbf{880} (\texttt{2026-10-28T00:00:00} to \texttt{2026-11-25T00:00:00}); severe stranding templates extracted: \textbf{57}.
+\end{itemize}
+
+\section{Exact Reproduction CLI Manifest}
+\begin{clicode}{Reproducible Verification \& Mission Control Commands}
+\footnotesize
+\begin{verbatim}
+# 1. Fetch offline NYC DOT Traffic Speeds + NYPD Collisions
+python3 -m Aether.cli --mode fetch-traffic
+
+# 2. Execute full 58-test regression suite
+python3 -m unittest discover -s Aether/tests -v
+
+# 3. Phase 1 cost-model & admissibility experiments
+python3 -m Aether.experiments.cost_model_experiments
+
+# 4. Pre-Traffic RL v2 k=20 verification + sweep (4 workers)
+python3 -m Aether.cli --mode verify --scenario burst_eval \
+  --seeds 20 --train-episodes 60 --workers 4 --sweep
+
+# 5. Post-Traffic Real NYC k=20 verification (4 workers)
+python3 -m Aether.cli --mode verify --scenario nyc_traffic_grid \
+  --seeds 20 --train-episodes 60 --workers 4
+
+# 6. Side-by-side 3-run empirical summary table
+python3 -m Aether.cli --mode compare-runs
+
+# 7. Launch Mission Control Live Server (Manhattan)
+python3 -m Aether.cli --mode web --port 8080 --map manhattan_large
+\end{verbatim}
+\end{clicode}
+
+\end{document}
