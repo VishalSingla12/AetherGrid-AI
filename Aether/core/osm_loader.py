@@ -137,7 +137,8 @@ class OSMRoadNetworkLoader:
                             "id": int(elem.attrib["id"]),
                             "name": tags.get("name", "City Street"),
                             "highway": hw,
-                            "oneway": tags.get("oneway", "no").lower(),
+                            "oneway": tags.get("oneway", "").lower(),
+                            "junction": tags.get("junction", "").lower(),
                             "nodes": nd_refs,
                         })
                         referenced_node_ids.update(nd_refs)
@@ -177,8 +178,12 @@ class OSMRoadNetworkLoader:
             hw_type, base_speed, base_cap = VEHICULAR_HIGHWAYS[way["highway"]]
             street_name = way["name"]
             oneway_tag = way["oneway"]
+            junction = way.get("junction", "")
             is_oneway = oneway_tag in ("yes", "true", "1")
             is_reverse_oneway = oneway_tag in ("-1", "reverse")
+            if not is_oneway and oneway_tag != "no":
+                if way["highway"] in ("motorway", "motorway_link") or junction == "roundabout":
+                    is_oneway = True
 
             way_nodes = [node_id_remap[nid] for nid in way["nodes"] if nid in node_id_remap]
 
@@ -205,7 +210,6 @@ class OSMRoadNetworkLoader:
                             bidirectional=False,
                             street_name=street_name,
                         )
-                        edge.closure_reason = street_name  # fallback legacy
                         edge_count += 1
 
                 # Backward edge
@@ -221,7 +225,6 @@ class OSMRoadNetworkLoader:
                             bidirectional=False,
                             street_name=street_name,
                         )
-                        edge.closure_reason = street_name
                         edge_count += 1
 
         print(f"[+] Loaded raw OSM graph: {graph.num_nodes} nodes, {graph.num_edges} directed edges.")
@@ -317,9 +320,8 @@ class OSMRoadNetworkLoader:
                         terrain=edge.terrain,
                         capacity=edge.capacity,
                         bidirectional=False,
-                        street_name=getattr(edge, 'street_name', '') or edge.closure_reason,
+                        street_name=getattr(edge, 'street_name', '') or "",
                     )
-                    new_edge.closure_reason = edge.closure_reason  # street name
 
         return pruned_graph
 

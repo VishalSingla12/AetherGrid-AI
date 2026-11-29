@@ -180,21 +180,25 @@ def run_experiment_3_disruption_reroute(
     i1_violations = 0
     successful_reroutes = 0
 
-    start_node = 0
-    goal_node = grid_size * grid_size - 1
+    river_col = grid_size // 2
+    left_nodes = [r * grid_size + c for r in range(grid_size) for c in range(river_col)]
+    right_nodes = [r * grid_size + c for r in range(grid_size) for c in range(river_col + 1, grid_size)]
 
     for cut_idx in range(num_cuts):
+        start_node = rng.choice(left_nodes)
+        goal_node = rng.choice(right_nodes)
+
         # 1. Baseline route
         res_baseline = find_shortest_path(graph, start_node, goal_node)
-        if not res_baseline.success or len(res_baseline.edges_traversed) < 3:
+        if not res_baseline.success or len(res_baseline.edges_traversed) < 2:
             continue
 
-        # 2. Pick a middle edge from baseline path to sever
-        cut_edge_idx = len(res_baseline.edges_traversed) // 2
+        # 2. Pick a random edge from baseline path to sever (including bridge crossings)
+        cut_edge_idx = rng.randrange(len(res_baseline.edges_traversed))
         cut_u, cut_v = res_baseline.edges_traversed[cut_edge_idx]
 
         # 3. Close the edge
-        hazard_mgr.inject_edge_closure(cut_u, cut_v, reason="Emergency Structural Cut", duration_seconds=100.0)
+        hazard_mgr.inject_edge_closure(cut_u, cut_v, reason="Emergency Structural Cut", duration_seconds=100.0, bidirectional=True)
 
         # 4. Measure rerouting time
         t0 = time.perf_counter()
@@ -212,8 +216,7 @@ def run_experiment_3_disruption_reroute(
                 i1_violations += 1
 
         # Reopen for next iteration
-        graph.reopen_edge(cut_u, cut_v)
-        graph.reopen_edge(cut_v, cut_u)
+        hazard_mgr.reopen_edge(cut_u, cut_v, bidirectional=True)
 
     results = {
         "experiment": "Disruption Detour Latency & Invariant I1",

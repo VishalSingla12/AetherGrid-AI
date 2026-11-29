@@ -89,6 +89,7 @@ class DirectedGraph:
         self.rev_adj: Dict[int, Dict[int, EdgeData]] = {}
         self.closed_edges: Set[Tuple[int, int]] = set()
         self.max_network_speed: float = 30.0  # meters per second (approx 108 km/h)
+        self.topology_version: int = 0
 
     def add_node(
         self,
@@ -192,9 +193,13 @@ class DirectedGraph:
         edge = self.get_edge(u, v)
         if not edge:
             return False
-        edge.is_open = False
+        if edge.is_open or (u, v) not in self.closed_edges:
+            edge.is_open = False
+            edge.closure_reason = reason
+            self.closed_edges.add((u, v))
+            self.topology_version += 1
+            return True
         edge.closure_reason = reason
-        self.closed_edges.add((u, v))
         return True
 
     def reopen_edge(self, u: int, v: int) -> bool:
@@ -202,9 +207,12 @@ class DirectedGraph:
         edge = self.get_edge(u, v)
         if not edge:
             return False
-        edge.is_open = True
-        edge.closure_reason = ""
-        self.closed_edges.discard((u, v))
+        if not edge.is_open or (u, v) in self.closed_edges:
+            edge.is_open = True
+            edge.closure_reason = ""
+            self.closed_edges.discard((u, v))
+            self.topology_version += 1
+            return True
         return True
 
     def inject_hazard(
@@ -220,9 +228,12 @@ class DirectedGraph:
         edge = self.get_edge(u, v)
         if not edge:
             return False
-        edge.is_hazard = True
-        edge.hazard_penalty_seconds = max(0.0, penalty_beta)
-        edge.hazard_label = label
+        new_beta = max(0.0, penalty_beta)
+        if not edge.is_hazard or edge.hazard_penalty_seconds != new_beta or edge.hazard_label != label:
+            edge.is_hazard = True
+            edge.hazard_penalty_seconds = new_beta
+            edge.hazard_label = label
+            self.topology_version += 1
         return True
 
     def remove_hazard(self, u: int, v: int) -> bool:
@@ -230,9 +241,11 @@ class DirectedGraph:
         edge = self.get_edge(u, v)
         if not edge:
             return False
-        edge.is_hazard = False
-        edge.hazard_penalty_seconds = 0.0
-        edge.hazard_label = ""
+        if edge.is_hazard:
+            edge.is_hazard = False
+            edge.hazard_penalty_seconds = 0.0
+            edge.hazard_label = ""
+            self.topology_version += 1
         return True
 
     def get_open_out_edges(self, u: int) -> List[Tuple[int, EdgeData]]:
@@ -356,6 +369,7 @@ class DirectedGraph:
                             speed = 14.0  # ~50 km/h
                             cap = 45
 
+                        hwy_name = f"Row_{r}_Hwy" if r in highway_rows else f"Row_{r}_St"
                         graph.add_edge(
                             u=u,
                             v=v_east,
@@ -364,6 +378,7 @@ class DirectedGraph:
                             terrain=terrain,
                             capacity=cap,
                             bidirectional=True,
+                            street_name=hwy_name,
                         )
 
                 # South neighbor
@@ -382,6 +397,7 @@ class DirectedGraph:
                         speed = 14.0
                         cap = 45
 
+                    col_name = f"Col_{c}_Hwy" if c in highway_cols else f"Col_{c}_Ave"
                     graph.add_edge(
                         u=u,
                         v=v_south,
@@ -390,6 +406,7 @@ class DirectedGraph:
                         terrain=terrain,
                         capacity=cap,
                         bidirectional=True,
+                        street_name=col_name,
                     )
 
         return graph

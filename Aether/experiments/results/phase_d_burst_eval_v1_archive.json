@@ -1,0 +1,78 @@
+{
+  "schema": "aeg-bench-1",
+  "provenance": "archived measured Phase D v1 k=20 empirical verification",
+  "scenario": "burst_eval",
+  "traffic_source": "none",
+  "k_test_seeds": 20,
+  "train_episodes": 20,
+  "arm_summaries": {
+    "greedy": {
+      "mean_response_s": 909.37,
+      "weighted_response_s": 952.52,
+      "sla_rate": 0.5638,
+      "total_energy_j": 264253000.0,
+      "invariant_violations": 0
+    },
+    "hungarian": {
+      "mean_response_s": 779.52,
+      "weighted_response_s": 839.35,
+      "sla_rate": 0.6203,
+      "total_energy_j": 224712000.0,
+      "invariant_violations": 0
+    },
+    "hungarian_mexclp": {
+      "mean_response_s": 790.60,
+      "weighted_response_s": 863.64,
+      "sla_rate": 0.6009,
+      "total_energy_j": 296237000.0,
+      "invariant_violations": 0
+    },
+    "hungarian_doubleq": {
+      "mean_response_s": 766.72,
+      "weighted_response_s": 828.05,
+      "sla_rate": 0.6247,
+      "total_energy_j": 293633000.0,
+      "invariant_violations": 0
+    }
+  },
+  "confirmatory_contrasts": {
+    "H1": {
+      "contrast": "H1: hungarian - greedy",
+      "metric": "mean_response_s",
+      "k": 20,
+      "d_bar": -129.848,
+      "ci95_t": [-170.126, -89.571],
+      "d_z": -1.509,
+      "t_p_one_sided_less": 0.000001,
+      "wilcoxon_p_one_sided_less": 0.000003
+    },
+    "H2": {
+      "contrast": "H2: hungarian_doubleq - hungarian",
+      "metric": "mean_response_s",
+      "k": 20,
+      "d_bar": -12.802,
+      "ci95_t": [-27.478, 1.875],
+      "d_z": -0.408,
+      "t_p_one_sided_less": 0.041832,
+      "wilcoxon_p_one_sided_less": 0.052699
+    }
+  },
+  "holm_bonferroni": {
+    "H1": {"raw_p": 0.000001, "adjusted_p": 0.000002, "rejected": true},
+    "H2": {"raw_p": 0.041832, "adjusted_p": 0.041832, "rejected": true}
+  },
+  "energy_overhead_pct_doubleq_vs_hungarian": 30.67,
+  "verdicts": {
+    "H1": "CONFIRMED",
+    "H2": "FALSIFIED",
+    "H2_beats_mexclp": true,
+    "H3": "CONFIRMED"
+  },
+  "h3_disruption_suite": {
+    "verdict": "CONFIRMED",
+    "scenarios_passed": 5,
+    "scenarios_total": 5,
+    "invariant_violations": 0,
+    "max_reroute_lag_ticks": 1
+  }
+}

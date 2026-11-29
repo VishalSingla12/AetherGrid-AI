@@ -94,7 +94,7 @@ def find_shortest_path(
                 path.append(prev)
                 edge_costs.append(cost)
                 edges_traversed.append((prev, curr))
-                streets.append(edge.closure_reason or "City Street")
+                streets.append(edge.street_name or "City Street")
                 curr = prev
 
             path.reverse()
@@ -187,6 +187,7 @@ def find_shortest_path_dijkstra(
     explored_nodes: List[int] = []
     nodes_expanded = 0
     cost_evals = 0
+    frontier_peak = 1
 
     while frontier:
         cost, current = heapq.heappop(frontier)
@@ -201,28 +202,39 @@ def find_shortest_path_dijkstra(
             path = [goal_id]
             edge_costs = []
             edges_traversed = []
+            streets = []
             curr = goal_id
             while curr in parent_map:
                 prev, edge, c = parent_map[curr]
                 path.append(prev)
                 edge_costs.append(c)
                 edges_traversed.append((prev, curr))
+                streets.append(edge.street_name or "City Street")
                 curr = prev
 
             path.reverse()
             edge_costs.reverse()
             edges_traversed.reverse()
+            streets.reverse()
             elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+
+            # Invariant I1 assertion
+            for u_seg, v_seg in edges_traversed:
+                assert (u_seg, v_seg) not in graph.closed_edges, (
+                    f"Invariant I1 Violation: Path traverses closed edge ({u_seg}, {v_seg})"
+                )
 
             return RouteResult(
                 success=True,
                 path=path,
                 total_cost_seconds=g_score[goal_id],
                 nodes_expanded=nodes_expanded,
+                frontier_peak_size=frontier_peak,
                 cost_evaluations=cost_evals,
                 search_time_ms=elapsed_ms,
                 edge_costs=edge_costs,
                 edges_traversed=edges_traversed,
+                street_names=streets,
                 explored_nodes=explored_nodes,
             )
 
@@ -241,8 +253,19 @@ def find_shortest_path_dijkstra(
                 parent_map[neighbor] = (current, edge, edge_cost)
                 heapq.heappush(frontier, (tentative_g, neighbor))
 
+        if len(frontier) > frontier_peak:
+            frontier_peak = len(frontier)
+
     elapsed_ms = (time.perf_counter() - t_start) * 1000.0
-    return RouteResult(success=False, nodes_expanded=nodes_expanded, cost_evaluations=cost_evals, search_time_ms=elapsed_ms, explored_nodes=explored_nodes)
+    return RouteResult(
+        success=False,
+        total_cost_seconds=float("inf"),
+        nodes_expanded=nodes_expanded,
+        frontier_peak_size=frontier_peak,
+        cost_evaluations=cost_evals,
+        search_time_ms=elapsed_ms,
+        explored_nodes=explored_nodes,
+    )
 
 
 def find_shortest_path_bidirectional(
@@ -290,16 +313,24 @@ def find_shortest_path_bidirectional(
     nodes_expanded = 0
     cost_evals = 0
     explored_nodes: List[int] = []
+    frontier_peak = len(f_frontier) + len(b_frontier)
 
     while f_frontier and b_frontier:
-        # Check termination condition
-        min_f = f_frontier[0][0]
-        min_b = b_frontier[0][0]
-        if min_f + min_b >= best_cost * 1.5 and meeting_node is not None:
+        # Pop stale entries already visited
+        while f_frontier and f_frontier[0][2] in f_visited:
+            heapq.heappop(f_frontier)
+        while b_frontier and b_frontier[0][2] in b_visited:
+            heapq.heappop(b_frontier)
+        if not f_frontier or not b_frontier:
             break
 
-        # Expand forward step
-        if f_frontier:
+        min_f = f_frontier[0][0]
+        min_b = b_frontier[0][0]
+        if meeting_node is not None and (min_f >= best_cost or min_b >= best_cost):
+            break
+
+        # Expand one side per iteration (the one with smaller minimum priority)
+        if min_f <= min_b:
             _, _, u = heapq.heappop(f_frontier)
             if u not in f_visited:
                 f_visited.add(u)
@@ -325,12 +356,10 @@ def find_shortest_path_bidirectional(
                         h_v = compute_admissible_heuristic(graph.nodes[v], goal_node, max_speed)
                         f_parent[v] = (u, edge, c)
                         heapq.heappush(f_frontier, (tentative + h_v, h_v, v))
-                        if v in b_visited and tentative + b_g[v] < best_cost:
+                        if (v in b_visited or v == goal_id) and tentative + b_g.get(v, float("inf")) < best_cost:
                             best_cost = tentative + b_g[v]
                             meeting_node = v
-
-        # Expand backward step
-        if b_frontier:
+        else:
             _, _, v = heapq.heappop(b_frontier)
             if v not in b_visited:
                 b_visited.add(v)
@@ -360,56 +389,81 @@ def find_shortest_path_bidirectional(
                             h_u = compute_admissible_heuristic(graph.nodes[u], start_node, max_speed)
                             b_parent[u] = (v, edge, c)
                             heapq.heappush(b_frontier, (tentative + h_u, h_u, u))
-                            if u in f_visited and f_g[u] + tentative < best_cost:
+                            if (u in f_visited or u == start_id) and f_g.get(u, float("inf")) + tentative < best_cost:
                                 best_cost = f_g[u] + tentative
                                 meeting_node = u
 
+        frontier_peak = max(frontier_peak, len(f_frontier) + len(b_frontier))
+
     if meeting_node is None:
-        return find_shortest_path(graph, start_id, goal_id, weather_multiplier, params, is_siren)
+        elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+        return RouteResult(
+            success=False,
+            total_cost_seconds=float("inf"),
+            nodes_expanded=nodes_expanded,
+            frontier_peak_size=frontier_peak,
+            cost_evaluations=cost_evals,
+            search_time_ms=elapsed_ms,
+            explored_nodes=explored_nodes,
+        )
 
     # Reconstruct combined bidirectional path
     # Forward half: start -> meeting_node
     f_path = []
     f_costs = []
     f_edges = []
+    f_streets = []
     curr = meeting_node
     while curr in f_parent:
         prev, edge, c = f_parent[curr]
         f_path.append(curr)
         f_costs.append(c)
         f_edges.append((prev, curr))
+        f_streets.append(edge.street_name or "City Street")
         curr = prev
     f_path.append(start_id)
     f_path.reverse()
     f_costs.reverse()
     f_edges.reverse()
+    f_streets.reverse()
 
     # Backward half: meeting_node -> goal
     b_path = []
     b_costs = []
     b_edges = []
+    b_streets = []
     curr = meeting_node
     while curr in b_parent:
         nxt, edge, c = b_parent[curr]
         b_costs.append(c)
         b_edges.append((curr, nxt))
+        b_streets.append(edge.street_name or "City Street")
         curr = nxt
         b_path.append(curr)
 
     full_path = f_path + b_path
     full_costs = f_costs + b_costs
     full_edges = f_edges + b_edges
+    full_streets = f_streets + b_streets
     elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+
+    # Invariant I1 assertion
+    for u_seg, v_seg in full_edges:
+        assert (u_seg, v_seg) not in graph.closed_edges, (
+            f"Invariant I1 Violation: Path traverses closed edge ({u_seg}, {v_seg})"
+        )
 
     return RouteResult(
         success=True,
         path=full_path,
         total_cost_seconds=sum(full_costs),
         nodes_expanded=nodes_expanded,
+        frontier_peak_size=frontier_peak,
         cost_evaluations=cost_evals,
         search_time_ms=elapsed_ms,
         edge_costs=full_costs,
         edges_traversed=full_edges,
+        street_names=full_streets,
         explored_nodes=explored_nodes,
     )
 
@@ -481,7 +535,7 @@ def find_shortest_path_weighted(
                 path.append(prev)
                 edge_costs.append(cost)
                 edges_traversed.append((prev, curr))
-                streets.append(edge.closure_reason or "City Street")
+                streets.append(edge.street_name or "City Street")
                 curr = prev
 
             path.reverse()
@@ -491,6 +545,12 @@ def find_shortest_path_weighted(
 
             total_cost = g_score[goal_id]
             elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+
+            # Invariant I1 assertion
+            for u_seg, v_seg in edges_traversed:
+                assert (u_seg, v_seg) not in graph.closed_edges, (
+                    f"Invariant I1 Violation: Path traverses closed edge ({u_seg}, {v_seg})"
+                )
 
             return RouteResult(
                 success=True,

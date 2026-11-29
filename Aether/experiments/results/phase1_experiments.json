@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-09-13T15:48:52Z",
+  "timestamp": "2026-11-21T15:40:37Z",
   "phase": "01",
   "experiment_1": {
     "experiment": "Heuristic Admissibility Bound",
@@ -11,7 +11,7 @@
     "heuristic_ratio_mean": 0.33837662836808613,
     "heuristic_ratio_max": 0.8168356083811336,
     "heuristic_ratio_min": 0.09492427881589095,
-    "elapsed_seconds": 0.4309046780108474
+    "elapsed_seconds": 0.619966308993753
   },
   "experiment_2": {
     "experiment": "EWMA Congestion Filter Damping",
@@ -27,9 +27,9 @@
     "num_cuts_tested": 30,
     "successful_reroutes": 30,
     "i1_violations": 0,
-    "mean_latency_ms": 0.6026290046672026,
-    "max_latency_ms": 0.6643300293944776,
-    "mean_detour_ratio": 1.0,
+    "mean_latency_ms": 0.5702431662939489,
+    "max_latency_ms": 0.8520170231349766,
+    "mean_detour_ratio": 1.149649225009231,
     "i1_verified": true
   }
 }

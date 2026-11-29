@@ -82,9 +82,12 @@ class LargeScaleSimulation:
         self.dt = 1.0
 
         # 1. Ingest Map
-        if self.map_type == "manhattan":
-            print("[*] Ingesting Real-World Manhattan NYC Road Network...")
-            self.graph = OSMRoadNetworkLoader.load_preset_map("manhattan")
+        if self.map_type in ("manhattan_large", "manhattan_wide", "manhattan_full", "large"):
+            print("[*] Ingesting Real-World Manhattan NYC Road Network (Large)...")
+            self.graph = OSMRoadNetworkLoader.load_preset_map("manhattan_large")
+        elif self.map_type in ("manhattan", "manhattan_midtown", "midtown"):
+            print("[*] Ingesting Real-World Manhattan NYC Road Network (Midtown)...")
+            self.graph = OSMRoadNetworkLoader.load_preset_map("manhattan_midtown")
         elif self.map_type in ("grid32", "metro"):
             print(f"[*] Generating 32x32 Metropolitan Network (1,024 nodes)...")
             self.rows, self.cols = 32, 32

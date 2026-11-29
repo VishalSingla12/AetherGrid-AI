@@ -7,7 +7,7 @@ sudden structural closures, hazard injections, dynamic rerouting, and ANSI visua
 import os
 import sys
 import time
-from typing import List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from Aether.core.graph import DirectedGraph, TerrainType
 from Aether.core.pricing import CostModelParameters, calculate_edge_cost

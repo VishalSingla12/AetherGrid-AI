@@ -183,7 +183,7 @@ class MultiScaleBenchmarkSuite:
 
             # Restore edges
             for edge in chosen_edges:
-                graph.reopen_edge(edge.u, edge.v)
+                hazard_mgr.reopen_edge(edge.u, edge.v, bidirectional=True)
 
             churn_results[f"{count}_closures"] = {
                 "closure_injection_time_ms": inj_latency_ms,
@@ -195,7 +195,7 @@ class MultiScaleBenchmarkSuite:
 
         return churn_results
 
-    def run_full_suite(self, output_dir: str = "Aether/experiments/results") -> Dict[str, Any]:
+    def run_full_suite(self, output_dir: str = "Aether/experiments/results", scale: str = "heavy") -> Dict[str, Any]:
         """Executes the comprehensive multi-scale benchmark suite and outputs JSON."""
         os.makedirs(output_dir, exist_ok=True)
         topologies = self.load_or_build_topologies()
@@ -211,8 +211,13 @@ class MultiScaleBenchmarkSuite:
         print("=" * 80)
 
         for topo_name, graph in topologies.items():
+            if scale == "quick" and topo_name == "Grid_50x50":
+                continue
             print(f"\n---> Benchmarking {topo_name} ({graph.num_nodes} nodes, {graph.num_edges} edges)...")
-            q_count = 150 if graph.num_nodes <= 1024 else 80
+            if scale == "quick":
+                q_count = 20
+            else:
+                q_count = 150 if graph.num_nodes <= 1024 else 80
             shootout = self.benchmark_algorithm_shootout(graph, num_queries=q_count)
             report["topologies"][topo_name] = {
                 "nodes": graph.num_nodes,

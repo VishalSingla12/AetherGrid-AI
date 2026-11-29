@@ -5,7 +5,7 @@ Implements the dynamic edge cost model c(e, t) and admissible lower-bound heuris
 
 from dataclasses import dataclass
 import math
-from typing import Optional
+from typing import Any, Optional
 from .graph import EdgeData, NodeData
 
 
@@ -31,11 +31,15 @@ _SNOW_PRIORITY_CORRIDORS = (
 # Flood-prone low-lying corridors (poor drainage, water ponding during heavy rain)
 _RAIN_FLOOD_CORRIDORS = (
     "columbus avenue", "11th avenue", "12th avenue", "fdr drive",
-    "west street", "water street", "south street", "west street"
+    "west street", "water street", "south street"
 )
 
 
-def _weather_corridor_factor(edge: 'EdgeData', weather_multiplier: float) -> float:
+def _weather_corridor_factor(
+    edge: 'EdgeData',
+    weather_multiplier: float,
+    weather_type: Optional[Any] = None,
+) -> float:
     """
     Computes the corridor-specific weather impedance factor omega_eff(edge, weather).
     
@@ -54,13 +58,42 @@ def _weather_corridor_factor(edge: 'EdgeData', weather_multiplier: float) -> flo
     from .graph import TerrainType
     
     omega_base = max(1.0, weather_multiplier)
+    st_name = (getattr(edge, "street_name", None) or edge.closure_reason or "").lower()
+
+    if weather_type is not None:
+        wt_val = weather_type.value if hasattr(weather_type, "value") else str(weather_type).lower()
+        if wt_val == "clear":
+            return 1.0
+        elif wt_val == "snow":
+            if any(p in st_name for p in _SNOW_PRIORITY_CORRIDORS):
+                return 1.10
+            elif edge.terrain == TerrainType.HIGHWAY:
+                return 2.50
+            elif st_name:
+                return 2.15
+            else:
+                return omega_base
+        elif wt_val == "rain":
+            if any(p in st_name for p in _RAIN_FLOOD_CORRIDORS):
+                return 1.85
+            elif edge.terrain in (TerrainType.ALLEY, TerrainType.OFFROAD):
+                return 1.90
+            elif edge.terrain == TerrainType.HIGHWAY:
+                return 1.15
+            else:
+                return omega_base
+        elif wt_val == "fog":
+            if edge.terrain == TerrainType.HIGHWAY:
+                return 1.85
+            else:
+                return omega_base
+        else:
+            return omega_base
+
+    # Fallback to float multiplier bucket
     if omega_base <= 1.01:
         return 1.0  # Clear weather: baseline
-        
-    st_name = (getattr(edge, "street_name", None) or edge.closure_reason or "").lower()
-    
-    # 1. Snow / Blizzard condition (omega_base >= 1.60)
-    if omega_base >= 1.60:
+    elif omega_base >= 1.60:
         if any(p in st_name for p in _SNOW_PRIORITY_CORRIDORS):
             return 1.10  # Priority snow routes stay salted & plowed
         elif edge.terrain == TerrainType.HIGHWAY:
@@ -68,10 +101,13 @@ def _weather_corridor_factor(edge: 'EdgeData', weather_multiplier: float) -> flo
         elif st_name:
             return 2.15  # Unplowed secondary avenues accumulate slush
         else:
-            return omega_base  # Default analytical baseline
-            
-    # 2. Rain / Heavy Storm condition (1.15 < omega_base < 1.35)
-    elif 1.15 < omega_base < 1.35:
+            return omega_base
+    elif 1.35 <= omega_base < 1.60:
+        if edge.terrain == TerrainType.HIGHWAY:
+            return 1.85  # Speed hazard on fast roads
+        else:
+            return omega_base
+    elif 1.15 <= omega_base < 1.35:
         if any(p in st_name for p in _RAIN_FLOOD_CORRIDORS):
             return 1.85  # Low-lying flood zone
         elif edge.terrain in (TerrainType.ALLEY, TerrainType.OFFROAD):
@@ -79,16 +115,9 @@ def _weather_corridor_factor(edge: 'EdgeData', weather_multiplier: float) -> flo
         elif edge.terrain == TerrainType.HIGHWAY:
             return 1.15  # Grade-separated highways drain well
         else:
-            return omega_base  # Default analytical baseline (e.g. 1.22)
-            
-    # 3. Dense Fog condition (1.35 <= omega_base < 1.60)
-    else:
-        if edge.terrain == TerrainType.HIGHWAY:
-            return 1.85  # Speed hazard on fast roads
-        else:
             return omega_base
-            
-    return omega_base
+    else:
+        return omega_base
 
 
 def calculate_edge_cost(
@@ -96,6 +125,7 @@ def calculate_edge_cost(
     weather_multiplier: float = 1.0,
     params: Optional[CostModelParameters] = None,
     is_siren: bool = False,
+    weather_type: Optional[Any] = None,
 ) -> float:
     """
     Computes the instantaneous temporal cost c(e, t) in seconds:
@@ -123,7 +153,7 @@ def calculate_edge_cost(
     alpha_eff = p.alpha * (p.siren_multiplier if is_siren else 1.0)
 
     # Weather-corridor interaction factor
-    omega_eff = _weather_corridor_factor(edge, weather_multiplier)
+    omega_eff = _weather_corridor_factor(edge, weather_multiplier, weather_type=weather_type)
 
     # Base dynamic traversal time
     dynamic_travel_time = ell_e * tau_e * (1.0 + alpha_eff * rho_e) * omega_eff
@@ -131,10 +161,31 @@ def calculate_edge_cost(
     # Additive hazard penalty
     hazard_cost = 0.0
     if edge.is_hazard:
-        hazard_cost = max(0.0, edge.hazard_penalty_seconds or p.default_beta)
+        raw_beta = p.default_beta if edge.hazard_penalty_seconds is None else edge.hazard_penalty_seconds
+        hazard_cost = max(0.0, raw_beta)
 
     total_cost = dynamic_travel_time + hazard_cost
     return max(p.min_cost_epsilon, total_cost)
+
+
+def calculate_effective_speed_mps(
+    edge: "EdgeData",
+    weather_multiplier: float = 1.0,
+    params: Optional[CostModelParameters] = None,
+    is_siren: bool = False,
+    weather_type: Optional[Any] = None,
+) -> float:
+    """Physical traversal speed v_a(t) consistent with c(e,t) minus planning penalty beta."""
+    if not edge.is_open:
+        return 0.0
+    p = params or CostModelParameters()
+    ell_e = max(p.min_cost_epsilon, edge.free_flow_time_seconds)
+    tau_e = edge.terrain.multiplier
+    rho_e = max(0.0, min(1.0, edge.congestion))
+    alpha_eff = p.alpha * (p.siren_multiplier if is_siren else 1.0)
+    omega_eff = _weather_corridor_factor(edge, weather_multiplier, weather_type=weather_type)
+    travel_time_s = max(p.min_cost_epsilon, ell_e * tau_e * (1.0 + alpha_eff * rho_e) * omega_eff)
+    return edge.length_meters / travel_time_s
 
 
 def compute_admissible_heuristic(

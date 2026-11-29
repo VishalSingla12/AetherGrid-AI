@@ -81,6 +81,22 @@ class HazardManager:
                 )
         return success
 
+    def reopen_edge(self, u: int, v: int, bidirectional: bool = False) -> bool:
+        ok = self.graph.reopen_edge(u, v)
+        self.active_closures.pop((u, v), None)
+        if bidirectional and self.graph.get_edge(v, u):
+            self.graph.reopen_edge(v, u)
+            self.active_closures.pop((v, u), None)
+        return ok
+
+    def clear_hazard(self, u: int, v: int, bidirectional: bool = False) -> bool:
+        ok = self.graph.remove_hazard(u, v)
+        self.active_hazards.pop((u, v), None)
+        if bidirectional and self.graph.get_edge(v, u):
+            self.graph.remove_hazard(v, u)
+            self.active_hazards.pop((v, u), None)
+        return ok
+
     def inject_spatial_hazard(
         self,
         center_x: float,
@@ -111,6 +127,7 @@ class HazardManager:
         radius_meters: float,
         reason: str = "Flooded Zone",
         duration_seconds: float = float("inf"),
+        strict_inside: bool = False,
     ) -> List[Tuple[int, int]]:
         """Closes all edges inside a geographic hazard perimeter."""
         closed = []
@@ -119,7 +136,8 @@ class HazardManager:
             v_node = self.graph.nodes[edge.v]
             dist_u = math.hypot(u_node.x - center_x, u_node.y - center_y)
             dist_v = math.hypot(v_node.x - center_x, v_node.y - center_y)
-            if dist_u <= radius_meters and dist_v <= radius_meters:
+            match = (dist_u <= radius_meters and dist_v <= radius_meters) if strict_inside else (dist_u <= radius_meters or dist_v <= radius_meters)
+            if match:
                 self.inject_edge_closure(
                     edge.u, edge.v, reason=reason, duration_seconds=duration_seconds, bidirectional=False
                 )
