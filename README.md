@@ -53,6 +53,32 @@ python3 -m Aether.cli --mode web --port 8080 --map manhattan_large
 Supported `--map` topologies: `manhattan_large`, `manhattan`, `manhattan_midtown`, `grid32`, `grid50`, `grid10`.  
 Then open `http://localhost:8080` in a browser to stream live vehicle kinematics, inject road closures / hazards / snow/rain weather shifts, and hot-swap dispatchers or repositioning policies mid-run.
 
+### On-Demand Public Tunnel via `ngrok` (Zero Cloud Lock-In)
+To share Mission Control temporarily without permanently hosting or deploying to Vercel (whose stateless serverless functions cannot keep AetherGrid's 10 Hz SSE simulation threads alive), use the configurable on-demand launcher [`scripts/deploy_ngrok.py`](scripts/deploy_ngrok.py):
+
+```bash
+# 1. One-time ngrok setup (Linux / macOS / Windows via `winget install ngrok.ngrok`)
+ngrok config add-authtoken <YOUR_TOKEN>
+
+# 2. Optional: copy and customize persistent settings (gitignored)
+cp scripts/ngrok.env.example scripts/ngrok.env
+
+# 3. Launch WebUI + temporary HTTPS tunnel using the Manhattan OSM map (Ctrl+C tears down both)
+python3 scripts/deploy_ngrok.py --map manhattan --port 8080
+
+# Optional flags:
+#   --domain my-aether.ngrok-free.app   (use your claimed static ngrok domain)
+#   --region in                         (pin ngrok edge region: us, eu, ap, au, sa, jp, in)
+#   --auth operator:secret              (require HTTP Basic Auth on public tunnel)
+#   --no-tunnel                         (local readiness test without launching ngrok)
+```
+
+**How the Script Wiring Works:**
+1. **Configuration precedence:** CLI flags override environment variables (`AETHER_PORT`, `AETHER_MAP`, `NGROK_AUTHTOKEN`, `NGROK_DOMAIN`, `NGROK_REGION`, `NGROK_BASIC_AUTH`), which override optional values in `scripts/ngrok.env`.
+2. **Backend Readiness Gate:** Spawns `python3 -m Aether.cli --mode web --port <port> --map manhattan` and polls `GET /api/status` until HTTP `200` before starting the tunnel (preventing ngrok `502 Bad Gateway` errors during OSM graph ingestion).
+3. **Unbuffered Live Streaming:** `Aether/web/server.py` sends `X-Accel-Buffering: no` on `GET /api/sim/stream` and relative same-origin `/api/*` requests in `static/index.html`, so 10 Hz SSE updates flow seamlessly through HTTPS reverse proxies.
+4. **Clean Teardown:** Queries `http://127.0.0.1:4040/api/tunnels` to print the shareable `https://...` URL, and terminates both `ngrok` and the Mission Control Python process immediately on `Ctrl+C` (`SIGINT`/`SIGTERM`).
+
 ### Interactive CLI & Headless Simulation Demos (`demo`)
 ```bash
 # Manhattan / Grid real-time ASCII or headless run

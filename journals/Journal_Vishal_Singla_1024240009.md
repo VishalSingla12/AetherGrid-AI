@@ -1,179 +1,173 @@
 # Project Journal
 
-**Name:** Vishal Singla
-**Roll No.:** 1024240009
-**Course:** UCS503P – Software Engineering
-**Project:** AetherGrid AI – An Autonomous Logistics and Emergency-Dispatch Simulation
-**Presented to:** Dr. Zeelani
-**Institute:** Thapar Institute of Engineering and Technology
+**Name:** Vishal Singla  
+**Roll No.:** 1024240009  
+**Course:** UCS503P – Software Engineering  
+**Project:** AetherGrid AI – Autonomous Multi-Agent Logistics & Emergency Dispatch Simulation  
+**Presented to:** Dr. Zeelani  
+**Institute:** Thapar Institute of Engineering and Technology  
 
 ---
 
-## Log Entry 07 — Data-Flow Compliant Reactive Recalculation, Weather-Corridor Shifts (93.7% Divergence), Weighted A\* Algorithmic Disparity (88.8% Divergence), and Pixel-Accurate Road Disruption Suite
-
-- **Date & Timestamp:** 2026-09-13T20:30:00+05:30
-- **Target Directory:** `Aether/core/`, `Aether/web/`, `Aether/tests/`
-- **Scope:** Comprehensive architectural resolution of user feedback concerning road closure/hazmat injection interaction, lack of weather-induced path changes, identical algorithmic paths, and reactive recomputation per Data Flow Diagram (DFD) specifications.
-
-### Root Cause Analysis & Engineering Remediation
-
-1. **Interactive Road Closures & Hazmat Spills (Fixed: Screen-Space Pixel Snapping + 1-Click Injection)**:
-   - _Root Cause:_ Leaflet's `L.canvas()` has a default click tolerance of 0 pixels. At zoom level 13 on the wide Manhattan map, a 60-meter threshold translated to only ~3 screen pixels, causing user clicks to miss the microscopic hit target.
-   - _Remediation:_
-     - Configured `canvasRenderer = L.canvas({ padding: 0.5, tolerance: 15 })` and bound direct click handlers to all edge polylines with event propagation stops.
-     - Implemented screen-space pixel projection `map.latLngToContainerPoint()` with a generous 35-pixel hit target (`findNearestEdge(latlng, maxPixels=35)`), enabling effortless road selection at any zoom level.
-     - Added visual glowing red closure barriers (`🚧 ROAD CLOSED`) and amber biohazard icons (`☣️ HAZMAT SPILL`) placed at the exact midpoint of affected corridors.
-     - Added dedicated 1-click disruption buttons ("🚧 Block Active Route" and "☣️ Hazmat On Route") in the floating palette that instantly target the active route midpoint for immediate demonstration of Invariant I1 compliance.
-
-2. **Weather-Induced Route Corridor Shifts (Fixed: 93.7% Path Divergence)**:
-   - _Root Cause:_ Applying a uniform scalar $\omega(t)$ across all edges scaled costs proportionally without altering the optimal corridor topology (since Columbus Ave and Central Park West are both arterial class).
-   - _Remediation:_
-     - Formulated `_weather_corridor_factor(edge, weather_multiplier)` in `Aether/core/pricing.py`. Modeled real-world urban emergency management dynamics:
-       - **Snow / Blizzard ($\omega \ge 1.60$)**: Designated **NYC Priority Snow Emergency Routes** (Central Park West, Broadway, 5th Ave, 57th St) are continuously salted and plowed ($\omega_{\text{eff}} = 1.10\times$), while secondary avenues (Columbus Ave) accumulate heavy slush and ice ($\omega_{\text{eff}} = 2.15\times$), and exposed bridges/highways freeze over ($\omega_{\text{eff}} = 2.50\times$).
-       - **Rain / Flood ($\omega \in (1.15, 1.35)$)**: Low-lying avenues (Columbus Ave, river roads) experience flash ponding ($\omega_{\text{eff}} = 1.85\times$), routing traffic toward high-ridge well-drained avenues.
-     - _Empirical Verification:_ Clear weather route uses Columbus Avenue (166 segments, $314.9\,\text{s}$). Snow weather immediately shifts the entire corridor to Central Park West (148 segments, $450.0\,\text{s}$), achieving **$93.7\%$ path divergence**!
-
-3. **Algorithmic Path Diversity (Fixed: Weighted A\* with 88.8% Divergence & 5.5x Speedup)**:
-   - _Root Cause:_ With an admissible heuristic and deterministic costs, Dijkstra, Dynamic A*, and Bidirectional A* all mathematically converge to the single optimal shortest path.
-   - _Remediation:_
-     - Implemented `find_shortest_path_weighted(..., epsilon=2.5)` in `Aether/core/traversal.py`. Uses an inflated heuristic $f(n) = g(n) + \epsilon \cdot h(n)$ that aggressively favors direct "as-the-crow-flies" shortcuts.
-     - The 3-way shootout now displays genuine path and strategy differentiation:
-       - 🟠 **Dijkstra**: Uninformed exhaustive search ($3,701$ nodes expanded, $26.04\,\text{ms}$, optimal cost $314.9\,\text{s}$, speedup $1.0\times$).
-       - 🔵 **Weighted A\* ($\epsilon=2.5$)**: Greedy directional heuristic ($584$ nodes expanded, $4.75\,\text{ms}$, cost $343.1\,\text{s}$, speedup **$5.5\times$**, **$88.8\%$ path divergence**).
-       - 🟢 **Bidirectional A\***: Wavefront meeting search ($1,508$ nodes expanded, $9.90\,\text{ms}$, optimal cost $314.9\,\text{s}$, speedup **$2.6\times$**).
-     - Added live "Path Divergence: 88.8%" telemetry badge and clickable rows to inspect each algorithm's distinct path.
-
-4. **DFD-Compliant Reactive Recomputation Pipeline**:
-   - _Implementation:_ Synchronized the data flow cascade across processes $P_1 \to P_2 \to P_3$:
-     - Environmental mutations (`POST /api/weather`, `POST /api/traffic_surge`, `POST /api/closure`, `POST /api/hazard`, `POST /api/reset`) immediately trigger edge recoloring via `refreshEdgesStatus()` and re-execute `recalculateAndShootout()`.
-     - Traffic surge targets realistic bottleneck corridors with severe saturation ($\rho = 0.92$), causing routes to immediately divert around Columbus Avenue to parallel corridors (**$93.7\%$ surge divergence**).
-
-5. **Automated Verification**:
-   - Full test suite execution (`python3 -m unittest discover Aether/tests`): **11/11 tests passing** ($100\%$ pass rate) with exact analytical cost matching.
+## Week 01 (2026-08-10 to 2026-08-16) — Repository Initialization & Logistics/EMS Unification
+- **Focus:** GitHub repository setup, literature survey on EMS/VRPTW dispatchers, and defining baseline simulator requirements.
+- **Key Decisions:**
+  - Unified emergency triage (medical, fire, hazmat, police) and parcel logistics (vans/drones) onto one role-gated fleet graph so shared congestion affects all urban responders realistically.
+  - Selected greedy nearest-unit dispatch (`GreedyDispatcher`), exact Hungarian matching (`HungarianDispatcher`), and GA-VRPTW as core comparators.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Combining hard priority weights with soft parcel time windows initially allowed urgent medical calls to be starved or misassigned during supply bursts.
+  - *Resolution:* Specified an explicit deferral-cost slot design and strict `ELIGIBLE_ROLES` gating ahead of implementation.
 
 ---
 
-## Log Entry 08 — Operational HazMat Incident Command Protocol & Dynamic PPE Gear Directive Engine
-
-- **Date & Timestamp:** 2026-09-13T20:50:00+05:30
-- **Target Directory:** `Aether/web/`, `Aether/web/static/`
-- **Scope:** Architectural implementation of real-world HazMat incident command notifications. Preserves pure mathematical cost routing while actively alerting mission control to equip responding crews with appropriate PPE gear based on contamination severity.
-
-### Architecture & Protocol Implementation
-
-1. **Mathematical Tenet Preservation**:
-   - Maintained the baseline risk penalty formulation ($c(e, t) = \text{base} + \beta$) without artificial penalty inflation, ensuring optimal time-to-incident dispatch decisions are not distorted when long detours threaten life safety.
-
-2. **Multi-Tier Severity & PPE Gear Classification (`SimulationStateManager._evaluate_hazmat_exposure`)**:
-   - Evaluates all traversed edges along candidate routes across all search algorithms:
-     - **Level 0 (Clear, 0 spills)**: Standard EMT Uniform. Normal operating procedure.
-     - **Level 1 (Low Exposure, 1 spill)**: Level C PPE (N95/P100 Particulate Respirator + Splash Suit). Directive: Don respirators, switch ambulance HVAC to internal air recirculation.
-     - **Level 2 (Elevated Toxicity, 2–3 spills)**: Level B PPE (SCBA Self-Contained Breathing Apparatus + Chemical Suit). Directive: Mandatory SCBA donning, seal cabin intakes, notify receiving hospital decontamination unit.
-     - **Level 3 (Critical Biohazard Hot Zone, 4+ spills)**: Level A PPE (Vapor-Tight Fully Encapsulated Suit + SCBA). Directive: Mandatory full encapsulation, request HazMat decontamination escort vehicle.
-
-3. **Mission Control Center Visual Alerts & Real-Time Telemetry**:
-   - Added a glowing alert banner (`#hazmat-alert-banner`) in the HUD displaying:
-     - Protocol severity badge with dynamic color-coding (Amber $\to$ Orange $\to$ Crimson).
-     - Active contaminated segment count and affected street names.
-     - Crew operational directive and mandatory PPE equipment tag.
-   - Dispatch button dynamically adapts: `🚑 Dispatch (☣️ SCBA Equipped)` or `🚑 Dispatch (☣️ Level A Equipped)`.
-   - Mission operations feed logs timestamped alert directives for operational accountability.
+## Week 02 (2026-08-17 to 2026-08-23) — Proposal Compilation, Gantt Milestones & Scope Alignment
+- **Focus:** Issuing proposal PDFs/LaTeX (`Project_Proposal_&_ppt/`) and mapping project milestones (`gantt_chart_aethergrid.xlsx`).
+- **Key Decisions:**
+  - Locked dual-phase evaluation criteria: algorithmic solver benchmarks on synthetic grids (`16x16`, `32x32`, `50x50`) plus real OpenStreetMap Manhattan geometry, backed by automated unit tests before any UI work.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Upload version drift between initial `project_proposal.pdf` and updated `project_proposal_0.tex` / `1.tex` drafts.
+  - *Resolution:* Cleaned up stale proposal copies, standardized `README.md` attribution, and aligned deliverable timelines across 4 months.
 
 ---
 
-## Log Entry 09 — Corridor/Block Closure Propagation (Intersection-to-Intersection) & Strict Invariant I1 Detour Enforcement
-
-- **Date & Timestamp:** 2026-09-13T22:05:00+05:30
-- **Target Directory:** `Aether/core/`, `Aether/web/`, `Aether/tests/`
-- **Scope:** Root cause diagnosis and architectural remediation of road closure visualization, OSM micro-segmentation leaks, and severed network handling.
-
-### Root Cause Analysis & Resolution Architecture
-
-1. **OSM Micro-Segmentation vs. Single Micro-Edge Click**:
-   - _Phenomenon Diagnosed:_ In OpenStreetMap networks, physical street blocks between intersections are decomposed into 6–15 microscopic directed edges (between pedestrian crosswalks, traffic signals, and geometric curvature nodes).
-   - _Previous Failure Mode:_ Clicking a road closed only ONE 10-meter directed sub-segment (`15794 -> 15333`). Adjacent sub-segments (`15333 -> 1040`, `15334 -> 18805`) remained open, allowing the router to enter or bypass the closed sub-segment or creating visual overlaps where the green route polyline masked the road line.
-   - _Remediation (`SimulationStateManager.get_corridor_block`)_:
-     - Implemented bidirectional BFS block expansion: starting from the clicked edge `(u, v)`, traversal propagates forward and backward along edges sharing the same street name until reaching major cross-street intersections (where $\ge 2$ distinct street names intersect or degree $> 2$) or reaching block distance limits ($\le 250\,\text{m}$).
-     - `STATE.toggle_closure(u, v)` now closes the **entire contiguous street block** (both directions if bidirectional) and returns `affected_edges` list (typically 6–14 micro-segments per block).
-     - Visual result: the entire street block turns bold red on the map with a single centered barrier marker, completely sealing the block against any traversal.
-
-2. **Network Severing & Frontend Stale State Display (`success: false`)**:
-   - _Phenomenon Diagnosed:_ When multiple corridors (e.g. Central Park West AND Columbus Avenue) were simultaneously walled off, all valid paths between Origin and Destination were severed.
-   - _Previous Failure Mode:_ All 3 pathfinding algorithms mathematically returned `success: false` (strictly upholding Invariant I1: 0 closed edges traversed). However, the frontend did not display a severed status banner; it left stale telemetry numbers (69.92 ms, 6,270 nodes, 723.6 s) and stale HazMat alerts visible in the sidebar, giving the illusion that the previous route through the closed street was still being chosen.
-   - _Remediation_:
-     - Created `#route-severed-banner` in HUD with pulsing red glow:
-       `"🚫 DESTINATION UNREACHABLE — ALL ROUTES SEVERED | Invariant I1 Upheld: Zero closed roads traversed."`
-     - Telemetry HUD updates: Latency `N/A`, Expanded `--`, Pruned `0.0%`, Travel Cost `SEVERED (∞)`.
-     - Shootout comparison table updates all rows to `UNREACHABLE`.
-     - HazMat alert banner is cleanly hidden (since no route is traversing it).
-     - Dispatch button switches to `🚫 Path Severed` (disabled).
-
-3. **Data Integrity & Street Name Preservation (`EdgeData.street_name`)**:
-   - _Bug Identified:_ Previously, `DirectedGraph.close_edge` overwrote `edge.closure_reason` with the closure message (e.g., `"Structural Closure"`), destroying the original street name and preventing weather corridors (Snow Emergency Routes, Flood Basins) and HazMat notifications from identifying the street name after reopen.
-   - _Resolution:_ Added dedicated `street_name: str` field on `EdgeData`, populated during OSM ingestion and preserved immutably through all closure and reopening lifecycles.
-
-4. **Automated Verification**:
-   - Added `Aether/tests/test_corridor_closure.py`:
-     - `test_corridor_block_expansion`: Verifies all micro-segments of a named street block are captured.
-     - `test_corridor_closure_detour_invariant_i1`: Verifies that when a corridor is closed, pathfinding immediately detours around it with **strictly 0 closed edge traversals** ($0 / 4$ algorithms).
-     - `test_corridor_reopen_and_street_name_preservation`: Verifies 100% edge restoration and street name preservation.
-     - `test_severed_network_unreachable`: Verifies clean failure reporting (`success=False`, `cost=inf`) when all corridors are cut off.
-   - Test suite execution: **15/15 tests passing** ($100\%$ green).
+## Week 03 (2026-08-24 to 2026-08-30) — Pathfinding Baselines & Bidirectional Search Analysis
+- **Focus:** Reviewing shortest-path optimality guarantees across Dijkstra, Dynamic A\*, Weighted A\*, and Bidirectional A\*.
+- **Key Decisions:**
+  - Established Dijkstra ($h = 0$) as the exact ground-truth baseline, Dynamic A\* as the primary optimal workhorse, and Weighted A\* ($\varepsilon = 2.5$) as an explicit bounded-suboptimal speed comparator.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Textbook bidirectional stopping checks occasionally terminate early with suboptimal paths when asymmetric one-way edge weights differ in forward vs. backward potentials.
+  - *Resolution:* Designed regression tests directly comparing Bidirectional A\* against Dijkstra across asymmetric directed corridors.
 
 ---
 
-## Log Entry 10 — HazMat Incident Site Clustering & Microscopic Segment Aggregation
+## Week 04 (2026-08-31 to 2026-09-06) — Rubric Alignment, Licensing & Documentation Hierarchy
+- **Focus:** Structuring repository documentation (`docs/`), MIT `LICENSE`, selection criteria, and engineering templates.
+- **Key Decisions:**
+  - Kept runtime strictly isolated in a lightweight Python `venv` with zero external web/JS build steps (`npm`/`webpack`) so evaluators can start Mission Control with a single `python3 -m Aether.cli` command.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Placeholder files (`todo`, temporary folders) and static HTML pages conflicted with dynamic simulation endpoints.
+  - *Resolution:* Separated static architecture diagrams cleanly into `docs/` and reserved `Aether/web/static/index.html` exclusively for the live REST/SSE Mission Control client.
 
-- **Date & Timestamp:** 2026-09-13T22:31:00+05:30
-- **Target Directory:** `Aether/web/`, `Aether/web/static/`, `Aether/tests/`
-- **Scope:** Root cause diagnosis and architectural remediation of HazMat spill site over-counting and false Level 3 escalation.
+---
 
-### Root Cause Analysis
+## Week 05 (2026-09-07 to 2026-09-13) — Diagrams, Mission Control HMI, Corridor Shifts & HazMat Triage
+- **Focus:** Producing Use Case & DFD Levels 0–2 diagrams (`docs/`) and building the live OpenStreetMap Mission Control server (`Aether/web/server.py`, `static/index.html`) + corridor safety tests (`test_corridor_closure.py`).
+- **Key Decisions:**
+  - Adopted HTML5 `<canvas>` rendering in Leaflet (`L.canvas`) to sustain 60 FPS pan/zoom across `18,912` Manhattan nodes (`manhattan_large.osm`) and `24,164` corridors.
+  - Modeled real NYC priority snow-plow arteries (Central Park West, Broadway, 5th Ave at $1.10\times$) vs. unplowed secondary avenues ($2.15\times$) and riverfront flood zones ($1.85\times$), producing **93.7% corridor path divergence** under weather shifts, plus Weighted A\* ($\varepsilon = 2.5$) yielding **$5.5\times$ speedup** ($88.8\%$ path divergence).
+- **Obstacles & Fixes:**
+  - *Obstacle 1 (CartoDB API Watermarks):* CartoDB tile endpoints required authentication watermarks. *Fix:* Switched to zero-key Esri World Dark Gray Canvas, standard OSM, Esri Satellite, and OpenTopoMap tiles.
+  - *Obstacle 2 (Microscopic Road Click Misses):* Default `0 px` canvas hit tolerance made clicking 60 m Manhattan corridors nearly impossible at zoom 13. *Fix:* Configured `tolerance: 15` plus screen-space `findNearestEdge(..., maxPixels=35)`.
+  - *Obstacle 3 (OSM Micro-Segment Bypass Leaks & Street Name Loss):* Closing one 10 m OSM sub-segment left adjacent segments open and `close_edge` overwrote street names. *Fix:* Added dedicated immutable `EdgeData.street_name` and bidirectional BFS `get_corridor_block()` stopping at 4-way intersections (`test_corridor_closure.py`).
+  - *Obstacle 4 (HazMat Level-3 Over-Escalation):* A single 9-segment spill on Park Ave South falsely triggered Level 3 spacesuits (`9 >= 4`). *Fix:* Built contiguous corridor clustering + micro-gap bridging (`Level 1/2/3 PPE` triage verified by `18/18` passing tests).
 
-1. **The Phenomenon**:
-   - The user injected 1 single HazMat spill on Park Avenue South.
-   - The mission control UI escalated the incident to:
-     `☣️ LEVEL 3 (CRITICAL BIOHAZARD HOT ZONE) [9 SPILL(S) ON ACTIVE ROUTE]`
-     `CRITICAL CONTAMINATION (9 segments). Level A full encapsulation required... (Affects: Park Avenue South)`
-2. **The Mechanism**:
-   - In Log Entry 09, `inject_hazard(u, v)` was upgraded to call `get_corridor_block(u, v)` to prevent micro-segment bypass leakage. This marked all 9 microscopic OSM segments (~7–10 meters each) along Park Avenue South as hazardous (23 edges total counting reverse).
-   - In `_evaluate_hazmat_exposure`, the severity evaluation previously computed:
-     ```python
-     count = len(hazmat_edges)  # Evaluated to 9!
-     if count >= 4:
-         severity = "LEVEL 3 (CRITICAL BIOHAZARD HOT ZONE)"
-     ```
-   - It treated each microscopic 7-meter OSM edge as a separate independent spill site across the city, resulting in $9 \ge 4$ triggering Level 3 biohazard hot zone status requiring Level A spacesuits for what was physically only 68 meters of road on a single street block.
+---
 
-### Architectural Remediation
+## Week 06 (2026-09-14 to 2026-09-20) — Exact $(m+k)\times(m+k)$ Hungarian Deferral Dispatcher
+- **Focus:** Implementing `HungarianDispatcher`, `hungarian_solve`, and `GreedyDispatcher` (`Aether/ai/dispatchers.py`).
+- **Key Decisions:**
+  - Designed the square $(m+k)\times(m+k)$ block cost matrix (`A`: priority/tardiness real match $w_j(\eta_{ij} + \mu\max(0, t+\eta_{ij}-D_j))$, `B`: $0\text{ s}$ unit hold, `C`: explicit deferral $w_j(U_{\mathrm{def}} + \mu\max(0, t+\Delta-D_j))$, `D`: slack zero) paired with $O((m+k)^3)$ dual propagation $(u, v)$.
+  - Enforced runtime dual-feasibility and Invariant I5 dominance checks (`hungarian_obj <= greedy_obj`) on every dispatch window.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Direct $m \times k$ rectangular matching forced incompatible vehicle roles onto leftover calls or stranded urgent low-index incidents during supply deficits.
+  - *Resolution:* Explicit $M_{\mathrm{forbid}} = 10^9$ gating + diagonal deferral block `C` solved both burst starvation and role safety cleanly (`100` random brute-force matrix checks + `50` window I5 audits).
 
-1. **Contiguous Incident Clustering & Micro-Gap Bridging**:
-   - Implemented cluster-aware corridor traversal analysis in `_evaluate_hazmat_exposure`:
-     - Consecutive hazardous edges traversed along the active route are grouped into contiguous incident clusters.
-     - Micro-gaps (e.g., a single 5–15 meter non-hazardous intersection connector or crosswalk node) between adjacent hazardous segments of the same corridor are bridged so that 1 physical spill is not split into multiple sites.
-     - Reports both `incident_sites_count` (distinct physical spill locations) and `segments_count` (total microscopic OSM segments contaminated), along with `total_meters` (physical corridor distance contaminated).
-2. **Operational HazMat PPE Severity Calibration**:
-   - **LEVEL 1 (LOW EXPOSURE, Code 1)**:
-     - Conditions: 1 distinct incident site ($\le 450\,\text{m}$ and $\le 20$ micro-segments).
-     - PPE: Level C PPE (N95/P100 Respirator + Splash Suit).
-     - Directive: _"Single incident corridor ({segments} segments, {meters}m). Don Level C respirators and switch ambulance HVAC to internal recirculation."_
-   - **LEVEL 2 (ELEVATED TOXICITY, Code 2)**:
-     - Conditions: 2–3 distinct incident sites OR extended corridor ($> 450\,\text{m}$).
-     - PPE: Level B PPE (SCBA Self-Contained Breathing Apparatus + Chemical Suit).
-     - Directive: _"Elevated contamination ({sites} incident sites, {segments} segments, {meters}m). Mandatory SCBA donning. Seal cabin and notify receiving ER decontamination."_
-   - **LEVEL 3 (CRITICAL BIOHAZARD HOT ZONE, Code 3)**:
-     - Conditions: 4+ distinct incident sites OR severe systemic multi-kilometer contamination ($> 1000\,\text{m}$).
-     - PPE: Level A PPE (Vapor-Tight Encapsulated Suit + SCBA).
-     - Directive: _"CRITICAL CONTAMINATION ({sites} incident sites, {segments} segments, {meters}m). Level A full encapsulation required. Request HazMat decontamination escort."_
-3. **Frontend UI Badge & Telemetry Update**:
-   - Updated `#hazmat-count-badge` in `Aether/web/static/index.html`:
-     - Displays `[1 INCIDENT SITE (9 SEGMENTS)]` instead of `[9 SPILL(S) ON ACTIVE ROUTE]`.
-     - Alert title rendered in amber `#fbbf24` (Level 1) instead of critical red `#ef4444`.
-     - Dispatch button displays `🚑 Dispatch (☣️ PPE Equipped)` for Level 1, `🚑 Dispatch (☣️ SCBA Equipped)` for Level 2, and `🚑 Dispatch (☣️ Level A Equipped)` for Level 3.
-4. **Verification & Test Coverage**:
-   - Added `TestHazMatExposureEvaluation` to `Aether/tests/test_corridor_closure.py`:
-     - `test_single_block_multisegment_spill_classified_as_level_1`: Verifies that a 9-micro-segment block on Park Avenue South evaluates to 1 Incident Site, Level 1 Low Exposure, Level C PPE.
-     - `test_multi_site_spill_classified_as_level_2`: Verifies 2 separate spill sites evaluate to 2 Incident Sites, Level 2 Elevated Toxicity, Level B SCBA.
-     - `test_four_distinct_sites_classified_as_level_3`: Verifies 4 separate sites across town escalate to Level 3 Critical Hot Zone, Level A PPE.
-   - Test suite execution: **18/18 tests passing** ($100\%$ green).
-   - Live server verification: Live injection on Park Avenue South confirmed returning `incident_sites_count: 1`, `segments_count: 14`, `severity_level: "LEVEL 1 (LOW EXPOSURE)"`, `severity_code: 1`, `ppe_gear: "Level C PPE: N95/P100 Respirator + Splash Suit"`.
+---
+
+## Week 07 (2026-09-21 to 2026-09-27) — Multi-Stop Genetic VRPTW Logistics Solver
+- **Focus:** Building `GeneticVRPTWDispatcher` (`Aether/ai/dispatchers.py`) for multi-drop logistics tours with hard time windows.
+- **Key Decisions:**
+  - Implemented elitist permutation GA with ordered/PMX crossover operators running strictly on isolated `rng.ga` streams so evolutionary exploration stays 100% deterministic and non-interfering.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Naive random swaps occasionally violated earliest-waiting time constraints without triggering explicit fitness penalties.
+  - *Resolution:* Evaluated cumulative arrival wait + lateness against `lower_bound_s` in every fitness pass (`test_genetic_vrptw_windows_elitism_and_determinism`).
+
+---
+
+## Week 08 (2026-09-28 to 2026-10-04) — Bidirectional A\* Exactness Audit & Regression Guarding
+- **Focus:** Eliminating subtle edge-case divergence in asymmetric weighted graphs (`Aether/core/traversal.py`).
+- **Key Decisions:**
+  - Audited Bidirectional A\* termination criteria across dense synthetic grids and 1,529-node Manhattan OSM components.
+- **Obstacles & Fixes:**
+  - *Obstacle:* An early stopping approximation (`1.5x` upper bound / dual-side pop) could terminate before a slightly lower-cost asymmetric path closed in the opposite priority queue.
+  - *Resolution:* Replaced stopping criterion with provably exact `min_f >= best_cost or min_b >= best_cost` under single-side minimum-priority expansion and locked it with `test_bidirectional_exact_optimality_regression`.
+
+---
+
+## Week 09 (2026-10-05 to 2026-10-11) — Real-Time 10 Hz SSE Streaming & `LiveSimulationController`
+- **Focus:** Implementing `Aether/web/live_sim.py` and upgrading `Aether/web/server.py` for non-blocking live multi-agent simulation playback.
+- **Key Decisions:**
+  - Built thread-safe `LiveSimulationController` wrapping `SimulationEngine` so live Mission Control ticks stay byte-identical to headless runs (`test_live_controller_determinism_matches_headless`).
+  - Replaced heavy polling with monotonic `seq`-indexed `10 Hz` Server-Sent Events (`/api/sim/stream`) sending compact delta frames plus full keyframe resync (`/api/sim/diff`) if sequence gaps occur.
+- **Obstacles & Fixes:**
+  - *Obstacle:* High-frequency browser polling flooded stdout with `GET /api/` HTTP access logs and risked frame tearing during strategy switches.
+  - *Resolution:* Suppressed routine `GET /api/` log spam and synchronized strategy hot-swaps (`greedy`, `hungarian`, `hungarian_mexclp`, `hungarian_doubleq`) cleanly inside controller locks without resetting simulation clocks.
+
+---
+
+## Week 10 (2026-10-12 to 2026-10-18) — Interactive Mission Control Telemetry & Strategy Hot-Swapping
+- **Focus:** End-to-end REST + frontend wiring (`Aether/web/static/index.html`, `test_phase_c.py`) and comparative strategy playback.
+- **Key Decisions:**
+  - Added `/api/sim/benchmark_compare`, `/api/sim/disrupt`, `/api/sim/inspect`, and live Wilson 95% binomial SLA bounds directly in the browser telemetry sidebar.
+- **Obstacles & Fixes:**
+  - *Obstacle:* At $t = 360\text{ s}$ with `servicing == 4`, live HUD showed `mean_response_s: 0.0` and `sla_rate: 0.0` because KPIs waited until incidents moved to `COMPLETED` (after 6–25 min on-scene service).
+  - *Resolution:* Refactored `_compute_kpis()` to compute response time, weighted latency, breaches, and Wilson SLA over **arrived** incidents (`arrival_at_scene_s is not None`) while still reporting both `arrived` and `completed` counters (`test_live_sim_kpis_update_on_arrival_before_completion`).
+
+---
+
+## Week 11 (2026-10-19 to 2026-10-25) — CLI Integration & Unified Multi-Mode Runner
+- **Focus:** Unifying simulation demos, heavy benchmarks, test suites, training, verification, and web Mission Control under `Aether/cli.py`.
+- **Key Decisions:**
+  - Exposed `--mode` presets (`web`, `serve`, `demo`, `experiments`, `benchmark`, `test`, `verify`, `train`, `fetch-traffic`, `compare-runs`), `--scenario`, `--seeds`, `--train-episodes`, `--workers`, and `--sweep`.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Fixed-width table formatting in `--mode compare-runs` clipped `CONFIRMED` to `CONFIRME` and mis-aligned mixed scenarios.
+  - *Resolution:* Adjusted column padding and standardized archived vs. live JSON summary schemas cleanly.
+
+---
+
+## Week 12 (2026-10-26 to 2026-11-01) — Full Software Engineering UML Package & Phase-1 Report
+- **Focus:** Authoring and refining vector TikZ/LaTeX software engineering diagrams (`class_diagram.tex`, `collaboration.tex`, `sequence.tex`, `deployment.tex`) and initial unit test verification PDF (`docs/`).
+- **Key Decisions:**
+  - Modeled all implemented and HazMat safety subsystems consistently across static (`Class`, `ER`), structural (`Deployment`, `Collaboration`), and behavioral (`Sequence`, `Activity`) views.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Initial `sequence` and `deployment` PDFs had overlapping activation bars and clipped right margins.
+  - *Resolution:* Corrected lifelines, margins, and typography in `docs/raw_assets/*.tex` and verified clean renders.
+
+---
+
+## Week 13 (2026-11-02 to 2026-11-08) — Active-Edge Tracking, Dirty ETA Caching & Parallel Pools
+- **Focus:** Eliminating $O(|E|)$ per-tick simulation bottlenecks (`Aether/core/congestion.py`, `ai/eta_cache.py`, `verification/benchmark_runner.py`).
+- **Key Decisions:**
+  - Tracked only `sorted(self.active_edges)` during `CongestionManager.step(dt)` rather than iterating every edge across 1,529+ node networks.
+  - Exposed `dirty_edges` so `ETACache` only invalidates affected cached origin/destination pairs while preserving exact equivalence to uncached Dijkstra (`test_active_edge_congestion_and_dirty_eta_cache_exact`).
+  - Added `ProcessPoolExecutor` multi-worker seed evaluation (`--workers 4`).
+- **Obstacles & Fixes:**
+  - *Obstacle:* `StaticPostingPolicy.reset_episode_state()` crashed with `AttributeError` trying to clear a non-existent `eta_cache`.
+  - *Resolution:* Replaced with clean stateless `pass` (`test_static_posting_reset_episode_state_safe`) and achieved $\approx 10\times$ benchmark speedup with bit-identical `sha256` across `workers=1` vs. `workers=4`.
+
+---
+
+## Week 14 (2026-11-09 to 2026-11-15) — Offline NYC Open Data Speed & Crash Ingestion
+- **Focus:** Building zero-dependency Socrata API ingestion (`Aether/data/nyc_traffic_fetcher.py`) and runtime blending (`Aether/core/traffic_profile.py`).
+- **Key Decisions:**
+  - Used stdlib `urllib.request` (zero `requests` bloat) to cache 7 days of NYC DOT Traffic Speeds (`i4gi-tjb9`: `13,801` observations) and 28 days of NYPD Motor Vehicle Collisions (`h9gi-nx95`: `880` crashes, `57` severe multi-injury/fatal stranding templates) inside `Aether/data/manhattan_traffic_profile.json` so simulations never stall on live API limits.
+  - Blended real background congestion with live fleet load via probabilistic independence union $\rho_e(t) = 1 - (1 - \rho_{\mathrm{bg}})(1 - \rho_{\mathrm{fleet}})$.
+- **Obstacles & Fixes:**
+  - *Obstacle:* Naive additive congestion capping clipped peak Manhattan corridors at `1.0` early, hiding dynamic fleet self-congestion effects.
+  - *Resolution:* Smooth independence blending + terrain scaling (`HIGHWAY 1.10`, `ARTERIAL 1.00`, `URBAN 0.90`) preserved backward compatibility when `traffic_profile=None`.
+
+---
+
+## Week 15 (2026-11-16 to 2026-11-22) — Batch Window ($\Delta \times \mu$) Sweep & MEXCLP Comparison
+- **Focus:** Running full post-traffic $k=20$ paired experiments and batch window sensitivity sweeps (`phase_d_nyc_traffic_grid.json`).
+- **Key Decisions & Findings:**
+  - Executed the 9-point $\Delta \in \{5, 10, 20\}\,\text{s} \times \mu \in \{0.5, 2.0, 5.0\}$ sweep, identifying **$\Delta = 5.0\text{ s},\; \mu = 2.0$** as the optimal latency-optimality knee (`336.29 s` mean, `80.31%` SLA; wider $\Delta = 20\text{ s}$ degraded response to `349.58 s` and SLA to `78.71%`).
+  - Upgraded `MEXCLPPolicy` to allocate role-aware posts rather than fleet-agnostic sector counts, yet real NYC traffic still showed MEXCLP adding `+62.5 s` delay and `+69.0%` energy overhead—corroborating Limitation `L13`.
+
+---
+
+## Week 16 (2026-11-23 to 2026-11-29) — Patch Sync, Final Verification & On-Demand `ngrok` WebUI
+- **Focus:** Merging split delivery patches cleanly across Windows/Linux clones, regenerating verified documentation, and scripting on-demand `ngrok` public tunneling for Mission Control.
+- **Key Decisions & Fixes:**
+  - Coordinated full patch convergence (`b402636`: `Aether/` package parity verified with **0 differences** and **58/58 unit tests passing** in `79.989 s`).
+  - Avoided permanent cloud hosting costs (e.g., Vercel, which cannot host stateful 10 Hz SSE Python threading threads anyway) by creating a configurable on-demand launcher (`scripts/deploy_ngrok.py` + `scripts/ngrok.env.example`) that starts Mission Control, awaits `/api/status` readiness before exposing the tunnel, prevents SSE proxy buffering (`X-Accel-Buffering: no`), prints the temporary HTTPS share link, and tears everything down cleanly on `Ctrl+C`.
