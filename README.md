@@ -167,7 +167,7 @@ Holm--Bonferroni familywise control ($\alpha = 0.05$) covers `["H1", "H2"]` ($m 
 - **Final System Report:** [`project_report_final/AetherGrid_Final_Report.pdf`](project_report_final/AetherGrid_Final_Report.pdf) ([LaTeX source](project_report_final/main.tex))
 - **Initial Proposal & Slides:** [`Project_Proposal_&_ppt/`](Project_Proposal_%26_ppt/)
 - **UML / DFD / ER Diagrams & Screenshots:** [`docs/`](docs/)
-- **Phase 1 Formal Test Report PDF:** [`docs/AetherGrid-AI — Formal Unit Test & Verification Report.pdf`](docs/AetherGrid-AI%20%E2%80%94%20Formal%20Unit%20Test%20%26%20Verification%20Report.pdf)
+- **Formal Test Cases Report (58/58):** [`docs/AetherGrid_Test_Cases_Report.pdf`](docs/AetherGrid_Test_Cases_Report.pdf) ([LaTeX source](docs/raw_assets/test_cases_report.tex))
 - **Empirical Output Artifacts:** [`Aether/experiments/results/`](Aether/experiments/results/) and [`Aether/data/manhattan_traffic_profile.json`](Aether/data/manhattan_traffic_profile.json)
 
 *(Note: Modes `--mode verify`, `--mode train`, `--mode fetch-traffic`, `--mode compare-runs`, and Phase A--E test suites require all modules including `Aether/ai/` and `Aether/verification/` to be present in the working tree.)*
