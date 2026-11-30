@@ -25,6 +25,7 @@
 \usepackage{graphicx}
 \usepackage[space]{grffile}
 \usepackage{pdflscape}
+\usepackage{pdfpages}
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
@@ -1229,5 +1230,11 @@ python3 -m Aether.cli --mode compare-runs
 # 7. Launch Mission Control Live Server (Manhattan)
 python3 -m Aether.cli --mode web --port 8080 --map manhattan_large
 \end{lstlisting}
+
+\clearpage
+\section{Complete Automated Test Cases Report (58 / 58)}
+The following pages embed the complete automated test-case suite verification report (\texttt{docs/\allowbreak AetherGrid\_\allowbreak Test\_\allowbreak Cases\_\allowbreak Report.pdf}), detailing descriptions, rationales, and interpretations for all 58 passing unit, physics, closure, dispatch, Mission Control SSE, statistical inference, and NYC Open Data tests.
+
+\includepdf[pages=-]{../docs/AetherGrid_Test_Cases_Report.pdf}
 
 \end{document}
