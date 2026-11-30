@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherGrid AI — Urban Dispatch Keynote</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+/* ==========================================================================
+   AetherGrid AI — Studio Daylight Keynote Deck (Zero Cyberpunk, Zero 3D Bloat)
+   Inspired by Apple Keynote / Uber Design Precision:
+   - Pure White (#FFFFFF) + Soft Porcelain (#F4F6FA) + Deep Slate Ink (#0F172A)
+   - Accents: Studio Cobalt (#0052FF), Verified Emerald (#059669),
+              Signal Vermilion (#E11D48), Warm Amber (#D97706)
+   - Capsule pills (999px radius), crisp 1px hairlines, featherlight shadows,
+     and live per-slide physics & algorithmic animations.
+   ========================================================================== */
+
+:root {
+  --bg: #FFFFFF;
+  --surface: #F5F7FB;
+  --surface-alt: #EDF1F7;
+  --ink: #0F172A;
+  --ink-soft: #475569;
+  --ink-muted: #94A3B8;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.20);
+
+  --cobalt: #0052FF;
+  --cobalt-soft: rgba(0, 82, 255, 0.08);
+  --emerald: #059669;
+  --emerald-soft: rgba(5, 150, 105, 0.10);
+  --vermilion: #E11D48;
+  --vermilion-soft: rgba(225, 29, 72, 0.09);
+  --amber: #D97706;
+  --amber-soft: rgba(217, 119, 6, 0.10);
+
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.055), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --f-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --f-serif: 'Instrument Serif', Georgia, serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: clamp(15px, 1.02vw, 21px);
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* KEYNOTE HEADER BAR */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 56px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(20px, 4vw, 56px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.brand-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cobalt);
+  box-shadow: 0 0 0 4px var(--cobalt-soft);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-family: var(--f-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pill-btn:hover { color: var(--ink); border-color: var(--ink); background: var(--surface); }
+.pill-btn.is-primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #FFFFFF;
+}
+.pill-btn.is-primary:hover { background: var(--cobalt); border-color: var(--cobalt); }
+.pill-btn.is-cobalt {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #FFFFFF;
+}
+
+.counter-chip {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cobalt);
+  background: var(--cobalt-soft);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+/* DECK VIEWPORT & SLIDE TRANSITIONS */
+.stage {
+  position: fixed;
+  inset: 56px 0 58px 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: clamp(20px, 2.8vh, 38px) clamp(24px, 4.5vw, 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.42s;
+  overflow: hidden;
+}
+
+.slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  z-index: 5;
+}
+
+/* STAGGERED ENTRANCE CHOREOGRAPHY FOR SLIDE ELEMENTS */
+.slide .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide.is-active .reveal { opacity: 1; transform: translateY(0); }
+.slide.is-active .reveal.d1 { transition-delay: 0.06s; }
+.slide.is-active .reveal.d2 { transition-delay: 0.14s; }
+.slide.is-active .reveal.d3 { transition-delay: 0.22s; }
+.slide.is-active .reveal.d4 { transition-delay: 0.30s; }
+
+/* TYPOGRAPHY */
+.kicker {
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cobalt);
+  display: inline-block;
+}
+
+.hero-h1 {
+  font-size: clamp(3.1rem, 5.2vw, 5.1rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  margin: 0.6rem 0 1rem;
+  color: var(--ink);
+}
+
+.slide-h2 {
+  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 0.5rem 0 0.8rem;
+  color: var(--ink);
+}
+
+.accent-serif {
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--cobalt);
+  font-size: 1.08em;
+}
+.accent-serif.is-emerald { color: var(--emerald); }
+.accent-serif.is-vermilion { color: var(--vermilion); }
+.accent-serif.is-amber { color: var(--amber); }
+
+.lede {
+  font-size: clamp(0.98rem, 1.12vw, 1.16rem);
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-width: 62ch;
+}
+
+/* GRID & SURFACES */
+.g12 {
+  width: 100%;
+  max-width: min(1680px, 94vw);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 32px);
+  align-items: center;
+}
+
+.c12 { grid-column: 1 / 13; }
+.c8  { grid-column: span 8; }
+.c7  { grid-column: span 7; }
+.c6  { grid-column: span 6; }
+.c5  { grid-column: span 5; }
+.c4  { grid-column: span 4; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(18px, 2.2vw, 30px);
+  box-shadow: var(--shadow-card);
+}
+
+.card--white {
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+}
+
+/* HERO KPI BAR */
+.kpi-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+
+.kpi-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+}
+
+.kpi-num {
+  font-size: clamp(1.65rem, 2.5vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin-top: 0.25rem;
+}
+
+/* BADGES & TABS */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.72rem;
+  border-radius: 999px;
+}
+.tag--cobalt    { color: var(--cobalt);    background: var(--cobalt-soft); }
+.tag--emerald   { color: var(--emerald);   background: var(--emerald-soft); }
+.tag--vermilion { color: var(--vermilion); background: var(--vermilion-soft); }
+.tag--amber     { color: var(--amber);     background: var(--amber-soft); }
+
+.seg-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  margin: 0.75rem 0;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--f-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.is-active {
+  background: #FFFFFF;
+  color: var(--cobalt);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+.seg-btn.is-alert.is-active { color: var(--vermilion); }
+
+/* INTERACTIVE EQUATION BLOCK */
+.eq-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-family: var(--f-mono);
+  font-size: clamp(0.82rem, 1.02vw, 0.95rem);
+  margin: 14px 0;
+}
+
+.eq-chip {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: inherit;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.eq-chip:hover, .eq-chip.is-lit {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+/* TABLES */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--f-mono);
+  font-size: 0.78rem;
+}
+
+.tbl th {
+  text-align: left;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0.5rem 0.5rem 0.5rem 0;
+}
+
+.tbl td {
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-soft);
+}
+
+.tbl tr.is-win td { color: var(--emerald); font-weight: 700; }
+.tbl tr.is-knee td { color: var(--cobalt); font-weight: 700; background: var(--cobalt-soft); }
+
+/* SLIDE 05 STATION ROWS */
+.inv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inv-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.inv-item:hover { border-color: var(--border-strong); transform: translateX(3px); }
+.inv-item.is-active {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+
+/* SLIDE 07 RL CALIBRATION COMPARISON CARDS & METERS */
+.rl-meter-row {
+  display: grid;
+  grid-template-columns: 13.5rem 1fr 19rem;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--f-mono);
+  font-size: 0.76rem;
+  margin-bottom: 0.65rem;
+}
+.rl-meter-track {
+  height: 11px;
+  background: var(--surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.rl-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* CONTINUOUS SVG PULSE ANIMATIONS */
+@keyframes dashFlow {
+  to { stroke-dashoffset: -40; }
+}
+.flow-line {
+  stroke-dasharray: 8 6;
+  animation: dashFlow 1.2s linear infinite;
+}
+
+@keyframes fsmHop {
+  0%, 100% { transform: translateX(0); }
+}
+
+.svg-full { width: 100%; display: block; }
+
+canvas.sim-canvas {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+}
+
+/* BOTTOM NAVIGATION */
+.footerbar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 58px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(20px, 4vw, 56px);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot-btn {
+  appearance: none;
+  border: none;
+  height: 6px;
+  width: 18px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dot-btn:hover { background: var(--ink-soft); }
+.dot-btn.is-active {
+  width: 36px;
+  background: var(--cobalt);
+}
+
+.nav-btns { display: flex; gap: 8px; }
+.nav-btn {
+  appearance: none;
+  background: #FFFFFF;
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.nav-btn:hover:not(:disabled) { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+.nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* OVERVIEW GRID MODAL */
+.overview {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(255, 255, 255, 0.98);
+  display: none;
+  flex-direction: column;
+  padding: 30px clamp(24px, 4.5vw, 60px);
+  overflow-y: auto;
+}
+.overview.is-open { display: flex; }
+
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.ov-tile {
+  appearance: none;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+}
+.ov-tile:hover, .ov-tile.is-cur {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 960px) {
+  .c8, .c7, .c6, .c5, .c4 { grid-column: 1 / 13; }
+  .kpi-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span>AetherGrid AI &middot; Manhattan Urban Dispatch</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-audio" class="pill-btn" type="button">Audio: Off</button>
+      <button id="btn-overview" class="pill-btn" type="button">Slides [G]</button>
+      <span id="counter-chip" class="counter-chip">01 / 10</span>
+    </div>
+  </header>
+
+  <main class="stage" id="deck-stage">
+
+    <!-- SLIDE 01: ANIMATED COVER + LIVE 2D FLEET DISPATCH CANVAS -->
+    <section class="slide is-active" data-title="Overview & Scope">
+      <div class="g12">
+        <div class="c7">
+          <span class="kicker reveal d1">01 / Deterministic Urban Dispatch Engine</span>
+          <h1 class="hero-h1 reveal d2">
+            Autonomous<br />City <span class="accent-serif">Dispatch</span>
+          </h1>
+          <p class="lede reveal d3">
+            Unifying emergency EMS, fire, HazMat, and urban logistics inside a byte-identical discrete-event simulator—verified across <strong>18,715 Manhattan corridors</strong>, <strong>13,801 NYC DOT speeds</strong>, and <strong>58 automated tests</strong>.
+          </p>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:18px;" class="reveal d4">
+            <button id="btn-start" class="pill-btn is-cobalt" type="button" style="padding:11px 24px;font-size:13px;">Start Keynote &rarr;</button>
+            <span class="tag tag--emerald">H1 Confirmed</span>
+            <span class="tag tag--vermilion">H2 Falsified (L13)</span>
+            <span class="tag tag--cobalt">H3 5/5 Replay</span>
+          </div>
+          <div class="kpi-bar reveal d4">
+            <div class="kpi-tile">
+              <span class="kicker">Tests</span>
+              <div class="kpi-num" data-count-to="58" data-count-suffix=" / 58" style="color:var(--emerald);">58 / 58</div>
+            </div>
+            <div class="kpi-tile">
+              <span class="kicker">Manhattan</span>
+              <div class="kpi-num" data-count-to="18715" data-count-sep="1">18,715</div>
+            </div>
+            <div class="kpi-tile">
+              <span class="kicker">Violations</span>
+              <div class="kpi-num" style="color:var(--cobalt);">0 / 2,462</div>
+            </div>
+            <div class="kpi-tile">
+              <span class="kicker">DOT Speeds</span>
+              <div class="kpi-num" data-count-to="13801" data-count-sep="1" style="color:var(--amber);">13,801</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="c5 reveal d3">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="kicker">Live 2D Fleet Telemetry Loop</span>
+              <span class="tag tag--cobalt">SHA 054a929e</span>
+            </div>
+            <canvas id="canvas-hero" class="sim-canvas" width="460" height="320"></canvas>
+            <div style="display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--ink-soft);margin-top:10px;">
+              <span>6 Responders · Dynamic A*</span>
+              <span>EWMA Var -85.89%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 02: INTERACTIVE EQUATION & STREAMING CORRIDOR DIVERGENCE -->
+    <section class="slide" data-title="Cost Engine & Weather">
+      <div class="g12">
+        <div class="c6">
+          <span class="kicker reveal d1">02 / Unified Physical Cost Field</span>
+          <h2 class="slide-h2 reveal d2">One Scalar Unit: <span class="accent-serif">Seconds</span></h2>
+          <p class="lede reveal d3">
+            Click any physical factor in the pricing law to inspect how distance, siren congestion, salted snow routes, and HazMat penalties compose.
+          </p>
+          <div class="eq-strip reveal d3">
+            <span>c(e,t) = max(&epsilon;,</span>
+            <button class="eq-chip is-lit" type="button" data-eq="geom">&ell;<sub>e</sub> &middot; &tau;<sub>e</sub></button>
+            <span>&middot;</span>
+            <button class="eq-chip" type="button" data-eq="cong">(1 + &alpha;<sub>eff</sub>&rho;<sub>e</sub>(t))</button>
+            <span>&middot;</span>
+            <button class="eq-chip" type="button" data-eq="weather">&omega;<sub>eff</sub>(e, W<sub>t</sub>)</button>
+            <span>) +</span>
+            <button class="eq-chip" type="button" data-eq="hazmat">&beta; &middot; 1[hazard]</button>
+          </div>
+          <div id="eq-note" class="card card--white reveal d4" style="font-size:14px;line-height:1.55;color:var(--ink-soft);">
+            <strong style="color:var(--cobalt);">Free-Flow &amp; Terrain (&ell;<sub>e</sub> &middot; &tau;<sub>e</sub>):</strong> Maps segment length and road speed limits directly into nominal traversal seconds bounded cleanly above zero (&epsilon; = 10<sup>-4</sup> s).
+          </div>
+        </div>
+
+        <div class="c6 reveal d3">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span class="kicker">Animated Corridor Shift</span>
+              <span id="w-badge" class="tag tag--cobalt">314.9 s Optimal</span>
+            </div>
+            <div class="seg-group">
+              <button class="seg-btn is-active" type="button" data-w="CLEAR">Clear Baseline</button>
+              <button class="seg-btn" type="button" data-w="RAIN">Heavy Rain</button>
+              <button class="seg-btn is-alert" type="button" data-w="SNOW">Blizzard / Plow Shift</button>
+            </div>
+
+            <svg viewBox="0 0 520 210" class="svg-full" style="background:#FFFFFF;border:1px solid var(--border);border-radius:12px;">
+              <line x1="48" y1="38" x2="472" y2="38" stroke="rgba(15,23,42,0.08)" stroke-dasharray="4 4" />
+              <line x1="48" y1="105" x2="472" y2="105" stroke="rgba(15,23,42,0.08)" stroke-dasharray="4 4" />
+              <line x1="48" y1="170" x2="472" y2="170" stroke="rgba(15,23,42,0.08)" stroke-dasharray="4 4" />
+
+              <text x="54" y="24" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">WEST ST HIGHWAY (EXPOSED · 2.50x SNOW)</text>
+              <text x="54" y="93" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">COLUMBUS AVE (BASELINE ARTERIAL)</text>
+              <text x="54" y="196" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">CENTRAL PARK WEST (SALTED · 1.10x)</text>
+
+              <path id="svg-columbus" class="flow-line" fill="none" stroke="#0052FF" stroke-width="4" d="M48,105 L472,105" />
+              <path id="svg-cpw" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 4" d="M48,105 C125,105 130,170 200,170 L380,170 C420,170 432,105 472,105" />
+              <path id="svg-ridge" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4 4" d="M48,105 C125,105 135,38 205,38 L375,38 C420,38 432,105 472,105" />
+
+              <circle cx="48" cy="105" r="7" fill="#059669" />
+              <circle cx="472" cy="105" r="7" fill="#E11D48" />
+            </svg>
+            <div id="w-foot" style="display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11.5px;color:var(--ink-soft);margin-top:10px;">
+              <span>Route: Columbus Ave (166 segs)</span>
+              <span>h / c* &le; 0.8168 (0 violations)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 03: LIVE WAVEFRONT EXPANSION CANVAS + SHOOTOUT -->
+    <section class="slide" data-title="Search Engines Race">
+      <div class="g12">
+        <div class="c12">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;">
+            <div>
+              <span class="kicker reveal d1">03 / Heavy Benchmark Suite &amp; Wavefront Pruning</span>
+              <h2 class="slide-h2 reveal d2">Five Search <span class="accent-serif is-emerald">Engines</span></h2>
+            </div>
+            <button id="btn-wave-replay" class="pill-btn is-primary reveal d2" type="button">&#9654; Replay Search Wave</button>
+          </div>
+          <div class="seg-group reveal d2">
+            <button class="seg-btn" type="button" data-topo="0">Grid 16&times;16</button>
+            <button class="seg-btn" type="button" data-topo="1">Grid 32&times;32</button>
+            <button class="seg-btn" type="button" data-topo="2">Grid 50&times;50</button>
+            <button class="seg-btn is-active" type="button" data-topo="3">Manhattan OSM (1,529V)</button>
+          </div>
+        </div>
+
+        <div class="c7 reveal d3">
+          <div class="card card--white">
+            <span class="kicker">Measured Throughput &amp; Node Expansions</span>
+            <table class="tbl" style="margin-top:8px;">
+              <thead>
+                <tr><th>Solver</th><th>QPS</th><th>Mean</th><th>p95</th><th>Expanded</th><th>Len</th></tr>
+              </thead>
+              <tbody id="shootout-tbody"></tbody>
+            </table>
+            <div id="shootout-bars" style="margin-top:14px;"></div>
+          </div>
+        </div>
+
+        <div class="c5 reveal d4">
+          <div class="card">
+            <span class="kicker">Live Expansion Comparison</span>
+            <canvas id="canvas-search" class="sim-canvas" width="440" height="250" style="margin-top:10px;"></canvas>
+            <div style="display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--ink-soft);margin-top:8px;">
+              <span style="color:var(--ink-muted);">Grey: Dijkstra Blind Ripple</span>
+              <span style="color:var(--emerald);font-weight:700;">Green: Dynamic A* Beam</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 04: LIVE HUNGARIAN VS GREEDY BIPARTITE ANIMATION -->
+    <section class="slide" data-title="Hungarian Matchmaking">
+      <div class="g12">
+        <div class="c6">
+          <span class="kicker reveal d1">04 / Exact Bipartite Dispatch</span>
+          <h2 class="slide-h2 reveal d2">Global <span class="accent-serif">(m+k)&times;(m+k)</span> Match</h2>
+          <p class="lede reveal d3">
+            Greedy assigns units immediately—causing burst starvation. Our Jonker-Volgenant Hungarian solver adds <em>k</em> deferral slots so low-urgency parcels wait one batch window cleanly.
+          </p>
+          <div class="seg-group reveal d3">
+            <button class="seg-btn is-active" type="button" data-disp="hungarian">Global Hungarian (Batch Optimal)</button>
+            <button class="seg-btn is-alert" type="button" data-disp="greedy">Myopic Greedy (FCFS)</button>
+          </div>
+          <div id="disp-copy" class="card card--white reveal d4" style="font-size:13.5px;line-height:1.55;color:var(--ink-soft);">
+            <strong style="color:var(--emerald);">CONFIRMED (-129.85 s, p<sub>adj</sub> = 2.0&times;10<sup>-6</sup>):</strong> Unit 1 holds for high-priority Burst C1 while Unit 2 covers parcel C2 in exact dual optimality.
+          </div>
+        </div>
+
+        <div class="c6 reveal d3">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="kicker">Animated Assignment Rewiring</span>
+              <span id="disp-badge" class="tag tag--emerald">50 / 50 Windows Won</span>
+            </div>
+            <canvas id="canvas-bipartite" class="sim-canvas" width="500" height="270"></canvas>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-family:var(--f-mono);font-size:11px;">
+              <div style="background:#FFFFFF;border:1px solid var(--border);padding:8px 10px;border-radius:8px;">
+                <strong style="color:var(--cobalt);">Block A (m&times;k):</strong> Match cost
+              </div>
+              <div style="background:#FFFFFF;border:1px solid var(--border);padding:8px 10px;border-radius:8px;">
+                <strong style="color:var(--amber);">Block C (k&times;k):</strong> Defer &Delta; slot
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 05: ANIMATED 6-FSM CIRCUIT + INVARIANTS -->
+    <section class="slide" data-title="Invariants I1–I5 & FSM">
+      <div class="g12">
+        <div class="c5">
+          <span class="kicker reveal d1">05 / Hard Safety Guarantees</span>
+          <h2 class="slide-h2 reveal d2">Verified <span class="accent-serif is-emerald">Invariants</span></h2>
+          <div id="inv-stack" class="inv-stack reveal d3"></div>
+        </div>
+
+        <div class="c7 reveal d3">
+          <div class="card card--white" style="min-height:365px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span id="inv-kicker" class="kicker">01 / INVARIANT I1</span>
+                <span id="inv-tag" class="tag tag--emerald">0 / 5 H3 VIOLATIONS</span>
+              </div>
+              <h3 id="inv-h3" style="font-size:1.75rem;margin:10px 0 8px;">Zero Closed Edge Entry</h3>
+              <p id="inv-p" class="lede" style="font-size:0.98rem;"></p>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="kicker">Live 6-State Vehicle Lifecycle</span>
+                <span id="fsm-active-lbl" style="font-family:var(--f-mono);font-size:11px;font-weight:700;color:var(--cobalt);">ACTIVE: IDLE</span>
+              </div>
+              <canvas id="canvas-fsm" class="sim-canvas" width="640" height="96"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 06: REAL NYC 24H CLOCK PLAYER -->
+    <section class="slide" data-title="Real NYC 24h Twin">
+      <div class="g12">
+        <div class="c12">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;">
+            <div>
+              <span class="kicker reveal d1">06 / Hydrogen Empirical Calibration</span>
+              <h2 class="slide-h2 reveal d2">Manhattan <span class="accent-serif is-amber">24-Hour</span> Profile</h2>
+            </div>
+            <button id="btn-nyc-cycle" class="pill-btn is-cobalt reveal d2" type="button">&#9654; Play 24h Cycle</button>
+          </div>
+        </div>
+
+        <div class="c8 reveal d3">
+          <div class="card card--white">
+            <svg id="nyc-svg" viewBox="0 0 760 220" class="svg-full"></svg>
+            <input id="nyc-range" type="range" min="0" max="23" value="17" style="width:100%;accent-color:var(--cobalt);margin-top:12px;cursor:pointer;" />
+          </div>
+        </div>
+
+        <div class="c4 reveal d4">
+          <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <span class="kicker">Clock Window</span>
+              <div id="nyc-hr" class="kpi-num" style="color:var(--cobalt);">17:00</div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <span class="kicker">DOT Congestion (<span style="text-transform:none;">&rho;<sub>bg</sub></span>)</span>
+              <div id="nyc-rho" class="kpi-num" style="color:var(--emerald);font-size:1.8rem;">55.8%</div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <span class="kicker">NYPD Crash Rate Mult</span>
+              <div id="nyc-mult" class="kpi-num" style="color:var(--vermilion);font-size:1.8rem;">1.36&times;</div>
+            </div>
+            <div style="font-family:var(--f-mono);font-size:11px;color:var(--ink-soft);border-top:1px solid var(--border);padding-top:10px;">
+              Blend: &rho;<sub>e</sub> = 1 &minus; (1&minus;&rho;<sub>bg</sub>)(1&minus;&rho;<sub>fleet</sub>)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 07: RL v1 VS RL v2 CALIBRATION ARENA (NO CLIPPED OVERLAPS) -->
+    <section class="slide" data-title="RL Calibration Twist">
+      <div class="g12">
+        <div class="c12">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+              <span class="kicker reveal d1">07 / Double-Q RL Evolution</span>
+              <h2 class="slide-h2 reveal d2">Taming Energy <span class="accent-serif is-vermilion">Bloat</span></h2>
+            </div>
+            <div class="seg-group reveal d2" style="margin:0;">
+              <button class="seg-btn is-active" type="button" data-rlbar="nyc">Real NYC Calibration (v2)</button>
+              <button class="seg-btn is-alert" type="button" data-rlbar="burst">Pre-Traffic burst_eval (v1)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="c6 reveal d2">
+          <div class="card" style="background:#FFF5F6;border-color:rgba(225,29,72,0.22);height:100%;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="tag tag--vermilion">RL v1 Pre-Traffic · Cap Breached</span>
+              <strong style="font-family:var(--f-mono);color:var(--vermilion);font-size:1.35rem;">+30.67%</strong>
+            </div>
+            <h3 style="font-size:1.45rem;margin:10px 0 6px;">Unscaled Idle Roaming</h3>
+            <p style="font-size:0.88rem;color:var(--ink-soft);line-height:1.5;">
+              Double-Q v1 cut response by <strong>-12.80 s</strong> on <span style="font-family:var(--f-mono)">burst_eval</span>, but unnormalized watt penalties triggered empty deadheading (<strong>293.63 MJ</strong> vs 224.71 MJ).
+            </p>
+          </div>
+        </div>
+
+        <div class="c6 reveal d3">
+          <div class="card" style="background:#F0FDF8;border-color:rgba(5,150,105,0.25);height:100%;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="tag tag--emerald">RL v2 Real NYC · 1.0 MJ Normalized</span>
+              <strong style="font-family:var(--f-mono);color:var(--emerald);font-size:1.35rem;">+5.57%</strong>
+            </div>
+            <h3 style="font-size:1.45rem;margin:10px 0 6px;">Potential Shaping &amp; Guard</h3>
+            <p style="font-size:0.88rem;color:var(--ink-soft);line-height:1.5;">
+              4-tuple discrete state + 30 s cooldown + <span style="font-family:var(--f-mono)">E<sub>ref</sub>=1.0 MJ</span> cuts energy sharply (<strong>194.07 vs 183.83 MJ</strong>) and beats MEXCLP by <strong>-55.52 s</strong> (p &lt; 10<sup>-5</sup>).
+            </p>
+          </div>
+        </div>
+
+        <div class="c12 reveal d4">
+          <div class="card card--white">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="kicker" id="rlbar-title">Measured Fleet Energy Burn (Real NYC 60 eps)</span>
+              <span class="tag tag--amber">Policy Cap: &le; +25% Hungarian Overhead</span>
+            </div>
+            <div id="rl-bars-host"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 08: LIMITATION L13 LIVE FLEET EQUILIBRIUM CANVAS -->
+    <section class="slide" data-title="Limitation L13 Physics">
+      <div class="g12">
+        <div class="c6">
+          <span class="kicker reveal d1" style="color:var(--vermilion);">08 / Root-Cause Discovery</span>
+          <h2 class="slide-h2 reveal d2">Why Pure Hungarian <span class="accent-serif is-vermilion">Won</span></h2>
+          <p class="lede reveal d3">
+            <strong>Limitation L13 (On-Scene Equilibrium Without Sinks):</strong> Toggle the live simulation on the right to see why on-scene completion leaves fleets naturally balanced.
+          </p>
+          <div class="seg-group reveal d3">
+            <button class="seg-btn is-active" type="button" data-eqsim="onscene">AetherGrid On-Scene Service</button>
+            <button class="seg-btn is-alert" type="button" data-eqsim="sink">Hospital-Sink EMS Drain</button>
+          </div>
+          <div id="l13-note" class="card card--white reveal d4" style="font-size:13.5px;line-height:1.55;color:var(--ink-soft);">
+            <strong style="color:var(--cobalt);">Production Recommendation:</strong> Vehicles finish calls scattered across Manhattan demand nodes—deadheading adds mid-edge lag (I1) and +6.97 s latency. Deploy <strong>pure Hungarian (&Delta;=5.0 s, &mu;=2.0)</strong>.
+          </div>
+        </div>
+
+        <div class="c6 reveal d3">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span class="kicker">Live Fleet Distribution Physics</span>
+              <span id="l13-badge" class="tag tag--emerald">Natural Coverage</span>
+            </div>
+            <canvas id="canvas-l13" class="sim-canvas" width="480" height="270"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 09: CONFIRMATORY VERDICTS & SWEEP KNEE -->
+    <section class="slide" data-title="Verdicts & Sweep Knee">
+      <div class="g12">
+        <div class="c12">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+              <span class="kicker reveal d1">09 / Holm-Bonferroni (m = 2, k = 20 CRN)</span>
+              <h2 class="slide-h2 reveal d2">Empirical <span class="accent-serif is-emerald">Verdicts</span></h2>
+            </div>
+            <div class="seg-group reveal d2" style="margin:0;">
+              <button class="seg-btn" type="button" data-study="v1">Pre-Traffic v1</button>
+              <button class="seg-btn" type="button" data-study="v2">Pre-Traffic RL v2</button>
+              <button class="seg-btn is-active" type="button" data-study="nyc">Post-Traffic Real NYC</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="c7 reveal d3">
+          <div class="card card--white">
+            <span class="kicker">Paired k=20 Arm Comparison</span>
+            <table class="tbl" style="margin-top:6px;">
+              <thead><tr><th>Arm</th><th>Mean</th><th>Weighted</th><th>SLA %</th><th>Energy</th></tr></thead>
+              <tbody id="v-k20-body"></tbody>
+            </table>
+            <div id="v-summary" style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-family:var(--f-mono);font-size:12px;"></div>
+          </div>
+        </div>
+
+        <div class="c5 reveal d4">
+          <div class="card">
+            <span class="kicker">&Delta; &times; <span style="text-transform:none;">&mu;</span> Sweep Sensitivity</span>
+            <table class="tbl" style="margin-top:6px;">
+              <thead><tr><th>&Delta;</th><th style="text-transform:none;">&mu;</th><th>Mean</th><th>SLA %</th><th>Energy</th></tr></thead>
+              <tbody id="v-sweep-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: PRODUCTION BLUEPRINT & CREDITS -->
+    <section class="slide" data-title="Architecture & Credits">
+      <div class="g12">
+        <div class="c12">
+          <span class="kicker reveal d1">10 / Verified System Blueprint</span>
+          <h2 class="slide-h2 reveal d2">Production <span class="accent-serif">Ready</span> Stack</h2>
+        </div>
+
+        <div class="c4 reveal d2">
+          <div class="card card--white" style="height:100%;">
+            <span class="tag tag--cobalt">Layer 1 · Simulator</span>
+            <h3 style="margin:12px 0 8px;">Stdlib + NumPy Core</h3>
+            <p style="font-size:13.5px;color:var(--ink-soft);line-height:1.55;">
+              6 independent PCG64 streams (SHA-256 <span style="font-family:var(--f-mono)">054a929e</span>), EWMA traffic filter (-85.89% var), &amp; 5 routing solvers over 18,715 OSM nodes.
+            </p>
+          </div>
+        </div>
+
+        <div class="c4 reveal d3">
+          <div class="card card--white" style="height:100%;">
+            <span class="tag tag--emerald">Layer 2 · Optimization</span>
+            <h3 style="margin:12px 0 8px;">Dual-Certified Batching</h3>
+            <p style="font-size:13.5px;color:var(--ink-soft);line-height:1.55;">
+              (m+k)&times;(m+k) Jonker-Volgenant Hungarian dispatcher at <strong>&Delta;=5.0 s, &mu;=2.0</strong> with 0/5 H3 reroute violations and pluggable MEXCLP / Double-Q arms.
+            </p>
+          </div>
+        </div>
+
+        <div class="c4 reveal d4">
+          <div class="card card--white" style="height:100%;">
+            <span class="tag tag--amber">Layer 3 · Operations</span>
+            <h3 style="margin:12px 0 8px;">10 Hz SSE &amp; Ngrok</h3>
+            <p style="font-size:13.5px;color:var(--ink-soft);line-height:1.55;">
+              Live Mission Control WebUI with on-demand ngrok tunnel (<span style="font-family:var(--f-mono)">scripts/deploy_ngrok.py</span>) and formal LaTeX verification reports.
+            </p>
+          </div>
+        </div>
+
+        <div class="c12 reveal d4">
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+            <div>
+              <span class="kicker">UCS503P Software Engineering &middot; Thapar Institute</span>
+              <div style="font-size:1.3rem;font-weight:700;margin-top:4px;">
+                Sparsh Verma (<span style="font-family:var(--f-mono);color:var(--cobalt);">1024240011</span>) &amp; Vishal Singla (<span style="font-family:var(--f-mono);color:var(--cobalt);">1024240009</span>)
+              </div>
+            </div>
+            <div style="font-family:var(--f-mono);font-size:12px;color:var(--ink-soft);text-align:right;">
+              58 / 58 Tests Passed (79.989 s) · 0 Admissibility Violations<br />
+              AetherGrid_Final_Report.pdf · AetherGrid_Test_Cases_Report.pdf
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footerbar">
+    <div id="slide-lbl" style="font-family:var(--f-mono);font-size:11.5px;font-weight:600;color:var(--ink-soft);min-width:190px;">
+      Overview &amp; Scope
+    </div>
+    <div id="dots" class="dots"></div>
+    <div class="nav-btns">
+      <button id="btn-prev" class="nav-btn" type="button">&larr; Prev</button>
+      <button id="btn-next" class="nav-btn" type="button">Next &rarr;</button>
+    </div>
+  </footer>
+
+  <div id="overview" class="overview" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span class="kicker">Keynote Contact Sheet</span>
+        <h2 style="font-size:1.9rem;margin-top:4px;">Jump to Any Slide</h2>
+      </div>
+      <button id="btn-close-ov" class="pill-btn" type="button">Close [Esc]</button>
+    </div>
+    <div id="ov-grid" class="ov-grid"></div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const DATA = {
+      shootout: [
+        { topo: "Grid 16×16", dijkstra: { qps: 133.74, mean: 7.335, p95: 13.483, exp: 119.19, len: 11.19 }, astar: { qps: 254.47, mean: 3.839, p95: 8.799, exp: 49.77, len: 11.19 }, bidir: { qps: 112.91, mean: 8.627, p95: 17.804, exp: 94.15, len: 11.19 } },
+        { topo: "Grid 32×32", dijkstra: { qps: 33.65, mean: 29.166, p95: 52.120, exp: 542.98, len: 24.68 }, astar: { qps: 99.12, mean: 9.869, p95: 23.204, exp: 224.35, len: 24.68 }, bidir: { qps: 37.79, mean: 25.922, p95: 62.334, exp: 456.99, len: 24.68 } },
+        { topo: "Grid 50×50", dijkstra: { qps: 19.94, mean: 49.135, p95: 126.524, exp: 1143.42, len: 34.29 }, astar: { qps: 33.23, mean: 29.536, p95: 86.142, exp: 462.45, len: 34.29 }, bidir: { qps: 11.82, mean: 83.081, p95: 247.982, exp: 946.69, len: 34.29 } },
+        { topo: "Manhattan OSM", dijkstra: { qps: 40.61, mean: 23.973, p95: 43.982, exp: 762.98, len: 56.74 }, astar: { qps: 49.53, mean: 19.633, p95: 41.914, exp: 542.50, len: 56.74 }, bidir: { qps: 21.70, mean: 44.978, p95: 95.124, exp: 1108.47, len: 56.74 } },
+      ],
+      nyc: [
+        { h: 0, rho: 0.3908, mult: 0.8455 }, { h: 1, rho: 0.3268, mult: 0.6982 },
+        { h: 2, rho: 0.3255, mult: 0.5564 }, { h: 3, rho: 0.2755, mult: 0.3982 },
+        { h: 4, rho: 0.2295, mult: 0.4145 }, { h: 5, rho: 0.1978, mult: 0.4691 },
+        { h: 6, rho: 0.2216, mult: 0.4855 }, { h: 7, rho: 0.2591, mult: 0.7418 },
+        { h: 8, rho: 0.3045, mult: 1.0527 }, { h: 9, rho: 0.3444, mult: 1.2600 },
+        { h: 10, rho: 0.3737, mult: 1.1618 }, { h: 11, rho: 0.3860, mult: 1.1236 },
+        { h: 12, rho: 0.4101, mult: 1.2491 }, { h: 13, rho: 0.4236, mult: 1.6309 },
+        { h: 14, rho: 0.4456, mult: 1.5873 }, { h: 15, rho: 0.5021, mult: 1.3418 },
+        { h: 16, rho: 0.5493, mult: 1.1891 }, { h: 17, rho: 0.5577, mult: 1.3582 },
+        { h: 18, rho: 0.5328, mult: 1.3800 }, { h: 19, rho: 0.4757, mult: 1.3309 },
+        { h: 20, rho: 0.4476, mult: 1.1236 }, { h: 21, rho: 0.4376, mult: 0.9709 },
+        { h: 22, rho: 0.3982, mult: 0.8182 }, { h: 23, rho: 0.4216, mult: 0.8127 },
+      ],
+      studies: {
+        v1: {
+          arms: [
+            { name: "greedy", mean: 909.37, wmean: 952.52, sla: 56.38, mj: 264.25 },
+            { name: "hungarian", mean: 779.52, wmean: 839.35, sla: 62.03, mj: 224.71 },
+            { name: "hungarian_mexclp", mean: 790.60, wmean: 863.64, sla: 60.09, mj: 296.24 },
+            { name: "hungarian_doubleq", mean: 766.72, wmean: 828.05, sla: 62.47, mj: 293.63 },
+          ],
+          h1: "CONFIRMED: d̄ = -129.85 s · CI [-170.13, -89.57] · p_adj = 2.0e-6",
+          h2: "FALSIFIED: d̄ = -12.80 s · Energy +30.67% (breached +25% cap)",
+        },
+        v2: {
+          arms: [
+            { name: "greedy", mean: 909.37, wmean: 952.52, sla: 56.38, mj: 264.25 },
+            { name: "hungarian", mean: 779.52, wmean: 839.35, sla: 62.03, mj: 224.71 },
+            { name: "hungarian_mexclp", mean: 791.14, wmean: 864.02, sla: 60.09, mj: 295.76 },
+            { name: "hungarian_doubleq", mean: 779.36, wmean: 839.21, sla: 62.03, mj: 226.22 },
+          ],
+          h1: "CONFIRMED: d̄ = -129.85 s · CI [-170.13, -89.57] · p_adj = 1.9e-6",
+          h2: "FALSIFIED: d̄ = -0.16 s · Energy +0.67% (converged to STAY)",
+        },
+        nyc: {
+          arms: [
+            { name: "greedy", mean: 363.59, wmean: 386.31, sla: 79.60, mj: 187.99 },
+            { name: "hungarian", mean: 348.84, wmean: 369.55, sla: 83.08, mj: 183.83 },
+            { name: "hungarian_mexclp", mean: 411.32, wmean: 426.86, sla: 81.48, mj: 310.68 },
+            { name: "hungarian_doubleq", mean: 355.81, wmean: 376.08, sla: 83.24, mj: 194.07 },
+          ],
+          h1: "CONFIRMED: d̄ = -14.76 s · CI [-27.67, -1.85] · p_adj = 0.0272",
+          h2: "FALSIFIED: d̄ = +6.97 s · Energy +5.57% (Limitation L13)",
+        },
+      },
+      sweep: [
+        { d: 5, m: 0.5, mean: 336.29, sla: 80.31, mj: 79.809 },
+        { d: 5, m: 2.0, mean: 336.29, sla: 80.31, mj: 79.809 },
+        { d: 5, m: 5.0, mean: 337.80, sla: 81.05, mj: 80.693 },
+        { d: 10, m: 0.5, mean: 341.21, sla: 80.31, mj: 79.890 },
+        { d: 10, m: 2.0, mean: 341.21, sla: 80.31, mj: 79.890 },
+        { d: 10, m: 5.0, mean: 342.83, sla: 81.05, mj: 80.814 },
+        { d: 20, m: 0.5, mean: 349.77, sla: 78.71, mj: 80.167 },
+        { d: 20, m: 2.0, mean: 349.58, sla: 78.71, mj: 80.263 },
+        { d: 20, m: 5.0, mean: 349.53, sla: 80.31, mj: 81.622 },
+      ],
+      invs: [
+        { k: "01 / INVARIANT I1", b: "0 / 5 H3 VIOLATIONS", t: "Zero Closed Edge Entry", d: "Mid-edge grace exit completes active segment onto v cleanly, triggering <= 1-tick rerouting around closed corridors without deadlock." },
+        { k: "02 / INVARIANT I2", b: "0 < SoC <= 1.0", t: "Positive CC-CV Battery", d: "Aerodynamic + rolling drag model triggers low-SoC charger preemption cleanly, restoring buffered calls and tapering >80% SoC." },
+        { k: "03 / INVARIANT I3", b: "5 ROLES · EXCLUSIVE", t: "Role Compatibility & Mutex", d: "Strict ELIGIBLE_ROLES gating blocks incompatible assignments via M_forbid = 1e9 matrix entries." },
+        { k: "04 / INVARIANT I4", b: "SHA 054a929eff94272c", t: "Bit-Identical Determinism", d: "6 independent SeedSequence PCG64 streams guarantee byte-identical logs across headless, 4-worker pool, and 10 Hz SSE." },
+        { k: "05 / INVARIANT I5", b: "50 / 50 WINDOWS WON", t: "Exact Batch Optimality", d: "(m+k)x(m+k) Jonker-Volgenant Hungarian solver satisfies u_i + v_j <= C_ij dual certificates on every dispatch tick." },
+        { k: "06 / FSM LIFECYCLE", b: "6 PREEMPTIBLE STATES", t: "Preemptible Fleet Lifecycle", d: "Idle responders repositioned proactively stay dispatch-ready whenever high-priority calls surge." },
+      ],
+    };
+
+    class Sound {
+      constructor() { this.on = false; this.ctx = null; }
+      toggle() {
+        if (!this.on) {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC && !this.ctx) this.ctx = new AC();
+            if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+            this.on = !!this.ctx;
+          } catch { this.on = false; }
+          if (this.on) this.ping(580, 0.07);
+        } else { this.on = false; }
+        return this.on;
+      }
+      ping(freq, dur) {
+        if (!this.on || !this.ctx) return;
+        const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(freq, t);
+        o.frequency.exponentialRampToValueAtTime(freq * 1.15, t + dur);
+        g.gain.setValueAtTime(0.035, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.01);
+      }
+    }
+
+    const sound = new Sound();
+    const STORE = "aethergrid_keynote_v3";
+    let cur = 0, slides = [], wheelLock = false, nycTimer = null;
+    const q = (s, r = document) => r.querySelector(s);
+    const qa = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+    function animateCounters(slideEl) {
+      qa("[data-count-to]", slideEl).forEach((el) => {
+        const target = parseInt(el.getAttribute("data-count-to"), 10);
+        const suf = el.getAttribute("data-count-suffix") || "";
+        const sep = el.getAttribute("data-count-sep") === "1";
+        const t0 = performance.now();
+        const dur = 680;
+        const tick = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+          el.textContent = (sep ? v.toLocaleString("en-US") : String(v)) + suf;
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function go(idx, instant = false) {
+      const next = Math.max(0, Math.min(slides.length - 1, idx));
+      if (next === cur && !instant) return;
+      cur = next;
+      try { localStorage.setItem(STORE, String(next)); } catch {}
+      if (!instant) sound.ping(520 + next * 25, 0.06);
+
+      slides.forEach((s, i) => s.classList.toggle("is-active", i === next));
+      qa(".dot-btn").forEach((d, i) => d.classList.toggle("is-active", i === next));
+      const cChip = q("#counter-chip"), sLbl = q("#slide-lbl");
+      if (cChip) cChip.textContent = String(next + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+      if (sLbl) sLbl.textContent = slides[next]?.getAttribute("data-title") || "";
+      q("#btn-prev").disabled = next === 0;
+      q("#btn-next").disabled = next === slides.length - 1;
+      animateCounters(slides[next]);
+    }
+
+    function toggleOv(force) {
+      const m = q("#overview");
+      const open = typeof force === "boolean" ? force : !m.classList.contains("is-open");
+      m.classList.toggle("is-open", open);
+      m.setAttribute("aria-hidden", String(!open));
+      if (open) qa(".ov-tile").forEach((c, i) => c.classList.toggle("is-cur", i === cur));
+    }
+
+    function initDeck() {
+      slides = qa("section.slide");
+      const dots = q("#dots"), grid = q("#ov-grid");
+      slides.forEach((s, i) => {
+        const t = s.getAttribute("data-title") || ("Slide " + (i + 1));
+        const d = document.createElement("button");
+        d.className = "dot-btn"; d.type = "button"; d.title = t;
+        d.addEventListener("click", () => go(i));
+        dots.appendChild(d);
+
+        const c = document.createElement("button");
+        c.className = "ov-tile"; c.type = "button";
+        c.innerHTML = `<span class="kicker">${String(i + 1).padStart(2, "0")} / 10</span><strong style="font-size:1.05rem;">${t}</strong>`;
+        c.addEventListener("click", () => { toggleOv(false); go(i); });
+        grid.appendChild(c);
+      });
+
+      q("#btn-prev").addEventListener("click", () => go(cur - 1));
+      q("#btn-next").addEventListener("click", () => go(cur + 1));
+      q("#btn-start").addEventListener("click", () => go(1));
+      q("#btn-overview").addEventListener("click", () => toggleOv());
+      q("#btn-close-ov").addEventListener("click", () => toggleOv(false));
+      q("#btn-audio").addEventListener("click", (e) => {
+        const on = sound.toggle();
+        e.currentTarget.textContent = on ? "Audio: On" : "Audio: Off";
+        e.currentTarget.classList.toggle("is-cobalt", on);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+        const ovOpen = q("#overview").classList.contains("is-open");
+        if (e.key === "Escape" && ovOpen) return toggleOv(false);
+        if (e.key.toLowerCase() === "g") return toggleOv();
+        if (ovOpen) return;
+        if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+        else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+        else if (/^[1-9]$/.test(e.key)) go(parseInt(e.key, 10) - 1);
+        else if (e.key === "0") go(9);
+      });
+
+      window.addEventListener("wheel", (e) => {
+        if (q("#overview").classList.contains("is-open") || wheelLock || Math.abs(e.deltaY) < 28) return;
+        wheelLock = true; go(cur + (e.deltaY > 0 ? 1 : -1));
+        setTimeout(() => { wheelLock = false; }, 520);
+      }, { passive: true });
+
+      let saved = 0;
+      try {
+        const p = parseInt(localStorage.getItem(STORE) || "0", 10);
+        if (Number.isFinite(p) && p >= 0 && p < slides.length) saved = p;
+      } catch {}
+      go(saved, true);
+    }
+
+    /* LIVE 2D FLEET CANVAS ON SLIDE 01 (CLEAN DAYLIGHT VECTOR ANIMATION) */
+    function startHeroCanvas() {
+      const cv = q("#canvas-hero");
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      const cars = [
+        { x: 60, y: 70, dx: 1.4, dy: 0, col: "#0052FF" },
+        { x: 380, y: 150, dx: -1.1, dy: 0, col: "#059669" },
+        { x: 140, y: 40, dx: 0, dy: 1.3, col: "#0052FF" },
+        { x: 260, y: 260, dx: 0, dy: -1.5, col: "#D97706" },
+        { x: 320, y: 230, dx: 1.2, dy: 0, col: "#E11D48" },
+        { x: 200, y: 110, dx: -1.3, dy: 0, col: "#059669" },
+      ];
+      const nodes = [[140, 70], [320, 150], [200, 230], [360, 70]];
+      function loop(ts) {
+        if (cur === 0) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          ctx.strokeStyle = "#E2E8F0"; ctx.lineWidth = 1;
+          for (let x = 40; x < 460; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 320); ctx.stroke(); }
+          for (let y = 40; y < 320; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(460, y); ctx.stroke(); }
+
+          const r = 10 + Math.sin(ts * 0.004) * 5;
+          nodes.forEach(([nx, ny], i) => {
+            ctx.beginPath(); ctx.arc(nx, ny, r + i * 2, 0, Math.PI * 2);
+            ctx.strokeStyle = i % 2 === 0 ? "rgba(0,82,255,0.22)" : "rgba(225,29,72,0.20)";
+            ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = i % 2 === 0 ? "#0052FF" : "#E11D48"; ctx.fill();
+          });
+
+          cars.forEach((c) => {
+            c.x += c.dx; c.y += c.dy;
+            if (c.x > 445) c.x = 15; if (c.x < 15) c.x = 445;
+            if (c.y > 305) c.y = 15; if (c.y < 15) c.y = 305;
+            ctx.beginPath(); ctx.arc(c.x, c.y, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = c.col; ctx.fill();
+          });
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    /* SLIDE 02 EQUATION & ANIMATED PATH SHIFT */
+    function initCost() {
+      const notes = {
+        geom: `<strong style="color:var(--cobalt);">Free-Flow &amp; Terrain (&ell;<sub>e</sub> &middot; &tau;<sub>e</sub>):</strong> Maps segment length and road speed limits directly into nominal traversal seconds bounded cleanly above zero (&epsilon; = 10<sup>-4</sup> s).`,
+        cong: `<strong style="color:var(--emerald);">Siren Congestion (1 + &alpha;<sub>eff</sub>&rho;<sub>e</sub>):</strong> Blends NYC DOT saturation with active fleet load (&alpha;=0.85 scaled 0.35&times; under siren); EWMA cuts raw pulse noise by 85.89%.`,
+        weather: `<strong style="color:var(--amber);">Corridor Plow Priorities (&omega;<sub>eff</sub>):</strong> Salted arterials (Broadway &amp; Central Park West) hold 1.10&times; while unplowed highways surge to 2.50&times;.`,
+        hazmat: `<strong style="color:var(--vermilion);">Spatial HazMat Penalty (&beta; &middot; 1[hazard]):</strong> Adds +45.0 s exclusion impedance over contaminated edges while preserving strict metric admissibility.`,
+      };
+      qa("[data-eq]").forEach((b) => {
+        b.addEventListener("click", () => {
+          qa("[data-eq]").forEach((x) => x.classList.toggle("is-lit", x === b));
+          q("#eq-note").innerHTML = notes[b.getAttribute("data-eq")];
+          sound.ping(640, 0.06);
+        });
+      });
+
+      const modes = {
+        CLEAR: { tag: "314.9 s Optimal", cls: "tag tag--cobalt", col: "#0052FF", colW: 4, cpw: "#CBD5E1", cpwW: 2, rdg: "#CBD5E1", rdgW: 2, activeId: "svg-columbus", foot: "Route: Columbus Ave (166 segs · Uniform 1.00x)" },
+        RAIN:  { tag: "384.2 s Flood Detour", cls: "tag tag--amber", col: "#CBD5E1", colW: 2, cpw: "#CBD5E1", cpwW: 2, rdg: "#D97706", rdgW: 4.5, activeId: "svg-ridge", foot: "Route: Ridge Arterial Detour (avoids 1.85x flooding)" },
+        SNOW:  { tag: "450.0 s · 93.7% Shift", cls: "tag tag--vermilion", col: "#CBD5E1", colW: 2, cpw: "#059669", cpwW: 5, rdg: "#FCA5A5", rdgW: 2, activeId: "svg-cpw", foot: "Route: Central Park West (148 segs · Salted 1.10x)" },
+      };
+      qa("[data-w]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          qa("[data-w]").forEach((x) => x.classList.toggle("is-active", x === btn));
+          const st = modes[btn.getAttribute("data-w")] || modes.CLEAR;
+          const b = q("#w-badge"); b.textContent = st.tag; b.className = st.cls;
+          [["svg-columbus", st.col, st.colW], ["svg-cpw", st.cpw, st.cpwW], ["svg-ridge", st.rdg, st.rdgW]].forEach(([id, c, w]) => {
+            const p = q("#" + id);
+            p.setAttribute("stroke", c); p.setAttribute("stroke-width", String(w));
+            p.classList.toggle("flow-line", id === st.activeId);
+            p.setAttribute("stroke-dasharray", id === st.activeId ? "8 6" : "5 4");
+          });
+          q("#w-foot").innerHTML = `<span>${st.foot}</span><span>h / c* &le; 0.8168 (0 violations)</span>`;
+          sound.ping(680, 0.07);
+        });
+      });
+    }
+
+    /* SLIDE 03 SEARCH WAVEFRONT CANVAS + TABLE */
+    function initSearch() {
+      let topoIdx = 3, waveT = 0;
+      const cv = q("#canvas-search"), ctx = cv ? cv.getContext("2d") : null;
+
+      function renderTable(idx) {
+        topoIdx = idx;
+        const r = DATA.shootout[idx];
+        const rows = [
+          { n: "Dijkstra (h=0)", d: r.dijkstra, win: false, col: "#94A3B8" },
+          { n: "Dynamic A*", d: r.astar, win: true, col: "#059669" },
+          { n: "Exact Bidir A*", d: r.bidir, win: false, col: "#D97706" },
+        ];
+        q("#shootout-tbody").innerHTML = rows.map((x) => `
+          <tr class="${x.win ? "is-win" : ""}">
+            <td>${x.n}</td><td>${x.d.qps.toFixed(2)}</td><td>${x.d.mean.toFixed(3)} ms</td>
+            <td>${x.d.p95.toFixed(3)} ms</td><td>${x.d.exp.toFixed(1)}</td><td>${x.d.len.toFixed(2)}</td>
+          </tr>
+        `).join("");
+        const maxE = Math.max(...rows.map((x) => x.d.exp), 1);
+        q("#shootout-bars").innerHTML = rows.map((x) => `
+          <div style="margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;margin-bottom:3px;">
+              <span>${x.n}</span><span style="color:${x.col};font-weight:700;">${x.d.exp.toFixed(1)} nodes (${x.d.qps.toFixed(1)} QPS)</span>
+            </div>
+            <div style="height:8px;background:var(--surface-alt);border-radius:999px;overflow:hidden;">
+              <div style="height:100%;width:${((x.d.exp / maxE) * 100).toFixed(1)}%;background:${x.col};border-radius:999px;"></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      qa("[data-topo]").forEach((b) => {
+        b.addEventListener("click", () => {
+          qa("[data-topo]").forEach((x) => x.classList.toggle("is-active", x === b));
+          renderTable(parseInt(b.getAttribute("data-topo"), 10));
+          waveT = 0; sound.ping(660, 0.06);
+        });
+      });
+      q("#btn-wave-replay")?.addEventListener("click", () => { waveT = 0; sound.ping(720, 0.07); });
+
+      function animWave() {
+        if (ctx && cur === 2) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          const sx = 86, sy = 125, tx = 365, ty = 125;
+          waveT = (waveT + 0.012) % 1.3;
+          const p = Math.min(1, waveT);
+          const rRatio = DATA.shootout[topoIdx].dijkstra.exp / Math.max(1, DATA.shootout[topoIdx].astar.exp);
+          // Dijkstra circular flood
+          ctx.beginPath(); ctx.arc(sx, sy, 14 + p * 210, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(148, 163, 184, 0.16)"; ctx.fill();
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.45)"; ctx.lineWidth = 1.5; ctx.stroke();
+          // Dynamic A* directed ellipse
+          const ex = sx + (tx - sx) * p * 0.55;
+          ctx.beginPath(); ctx.ellipse(ex, sy, Math.max(12, p * (220 / Math.min(2.2, Math.sqrt(rRatio)))), 26 + p * 22, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(5, 150, 105, 0.18)"; ctx.fill();
+          ctx.strokeStyle = "#059669"; ctx.lineWidth = 2; ctx.stroke();
+          // Start & Target nodes
+          ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.fillStyle = "#0052FF"; ctx.fill();
+          ctx.beginPath(); ctx.arc(tx, ty, 7, 0, Math.PI * 2); ctx.fillStyle = "#E11D48"; ctx.fill();
+          // Animated shortest path
+          if (p > 0.35) {
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(225, 88, sx + (tx - sx) * Math.min(1, (p - 0.35) / 0.65), sy);
+            ctx.strokeStyle = "#059669"; ctx.lineWidth = 3.5; ctx.stroke();
+          }
+        }
+        requestAnimationFrame(animWave);
+      }
+      renderTable(3);
+      requestAnimationFrame(animWave);
+    }
+
+    /* SLIDE 04 LIVE BIPARTITE HUNGARIAN VS GREEDY CANVAS */
+    function initBipartite() {
+      let mode = "hungarian";
+      const cv = q("#canvas-bipartite"), ctx = cv ? cv.getContext("2d") : null;
+      qa("[data-disp]").forEach((b) => {
+        b.addEventListener("click", () => {
+          qa("[data-disp]").forEach((x) => x.classList.toggle("is-active", x === b));
+          mode = b.getAttribute("data-disp");
+          const tag = q("#disp-badge"), copy = q("#disp-copy");
+          if (mode === "hungarian") {
+            tag.textContent = "50 / 50 Windows Won"; tag.className = "tag tag--emerald";
+            copy.innerHTML = `<strong style="color:var(--emerald);">CONFIRMED (-129.85 s, p<sub>adj</sub> = 2.0&times;10<sup>-6</sup>):</strong> Unit 1 holds for high-priority Burst C1 while Unit 2 covers parcel C2 in exact dual optimality.`;
+            sound.ping(680, 0.08);
+          } else {
+            tag.textContent = "Burst Starvation"; tag.className = "tag tag--vermilion";
+            copy.innerHTML = `<strong style="color:var(--vermilion);">GREEDY TRAP (+129.85 s slower):</strong> Myopic FCFS grabs nearby Unit 1 for parcel C2, forcing distant Unit 3 onto urgent burst C1!`;
+            sound.ping(260, 0.10);
+          }
+        });
+      });
+
+      function drawBip(ts) {
+        if (ctx && cur === 3) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          const units = [{ x: 95, y: 55, l: "U1 (Close)" }, { x: 95, y: 135, l: "U2 (Mid)" }, { x: 95, y: 215, l: "U3 (Far)" }];
+          const calls = [{ x: 395, y: 65, l: "C2 Parcel (Low)" }, { x: 395, y: 155, l: "C1 Cardiac (Urgent)" }, { x: 395, y: 230, l: "Defer Slot (Δ)" }];
+
+          const links = mode === "hungarian"
+            ? [[0, 1, "#059669", "Optimal 42 s", 0.28, -12], [1, 0, "#0052FF", "Cover 68 s", 0.62, -13], [2, 2, "#D97706", "Idle Hold", 0.50, -10]]
+            : [[0, 0, "#E11D48", "Myopic 30 s", 0.50, -10], [2, 1, "#E11D48", "Starved 195 s!", 0.52, 16]];
+
+          const dash = -(ts * 0.03) % 40;
+          links.forEach(([ui, ci, col, txt, frac, yOff]) => {
+            const x1 = units[ui].x + 14, y1 = units[ui].y;
+            const x2 = calls[ci].x - 14, y2 = calls[ci].y;
+            ctx.save(); ctx.setLineDash([7, 5]); ctx.lineDashOffset = dash;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+            ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+            const lx = x1 + (x2 - x1) * frac, ly = y1 + (y2 - y1) * frac + yOff;
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            ctx.fillRect(lx - 46, ly - 11, 92, 15);
+            ctx.fillStyle = col; ctx.font = "700 11px JetBrains Mono, monospace"; ctx.textAlign = "center";
+            ctx.fillText(txt, lx, ly);
+          });
+
+          units.forEach((u) => {
+            ctx.fillStyle = "#0F172A"; ctx.beginPath(); ctx.roundRect(u.x - 56, u.y - 16, 112, 32, 16); ctx.fill();
+            ctx.fillStyle = "#FFF"; ctx.font = "600 11px DM Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(u.l, u.x, u.y + 4);
+          });
+          calls.forEach((c, i) => {
+            ctx.fillStyle = i === 1 ? "#FFE4E6" : i === 2 ? "#FEF3C7" : "#EFF6FF";
+            ctx.strokeStyle = i === 1 ? "#E11D48" : i === 2 ? "#D97706" : "#0052FF";
+            ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(c.x - 66, c.y - 16, 132, 32, 16); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#0F172A"; ctx.font = "600 11px DM Sans, sans-serif"; ctx.textAlign = "center"; ctx.fillText(c.l, c.x, c.y + 4);
+          });
+        }
+        requestAnimationFrame(drawBip);
+      }
+      requestAnimationFrame(drawBip);
+    }
+
+    /* SLIDE 05 ANIMATED 6-FSM LIFECYCLE + INVARIANTS */
+    function initInvariants() {
+      const stack = q("#inv-stack");
+      function sel(i) {
+        const it = DATA.invs[i];
+        qa(".inv-item", stack).forEach((el, k) => el.classList.toggle("is-active", k === i));
+        q("#inv-kicker").textContent = it.k; q("#inv-tag").textContent = it.b;
+        q("#inv-h3").textContent = it.t; q("#inv-p").textContent = it.d;
+      }
+      stack.innerHTML = DATA.invs.map((it, i) => `
+        <div class="inv-item ${i === 0 ? "is-active" : ""}" data-inv="${i}">
+          <span style="font-size:13.5px;font-weight:700;">${it.t}</span>
+          <span style="font-family:var(--f-mono);font-size:10.5px;color:var(--cobalt);">${it.b}</span>
+        </div>
+      `).join("");
+      qa(".inv-item", stack).forEach((el) => el.addEventListener("click", () => { sel(parseInt(el.getAttribute("data-inv"), 10)); sound.ping(600, 0.06); }));
+      sel(0);
+
+      const cv = q("#canvas-fsm"), ctx = cv ? cv.getContext("2d") : null;
+      const states = ["IDLE", "RELOCATING", "ENROUTE", "SERVICING", "SEEK_CHG", "CHARGING"];
+      function loopFsm(ts) {
+        if (ctx && cur === 4) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          const idx = Math.floor((ts / 1100) % states.length);
+          q("#fsm-active-lbl").textContent = "ACTIVE: " + states[idx];
+          const w = 92, gap = 14, x0 = 12;
+          states.forEach((s, i) => {
+            const x = x0 + i * (w + gap), act = i === idx;
+            ctx.fillStyle = act ? "#0052FF" : "#F5F7FB";
+            ctx.strokeStyle = act ? "#0052FF" : "rgba(15,23,42,0.18)";
+            ctx.lineWidth = act ? 2 : 1;
+            ctx.beginPath(); ctx.roundRect(x, 26, w, 40, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = act ? "#FFFFFF" : "#334155";
+            ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
+            ctx.fillText(s, x + w / 2, 50);
+          });
+        }
+        requestAnimationFrame(loopFsm);
+      }
+      requestAnimationFrame(loopFsm);
+    }
+
+    /* SLIDE 06 REAL NYC 24H CLOCK PLAYER */
+    function initNyc() {
+      const svg = q("#nyc-svg"), rng = q("#nyc-range"), play = q("#btn-nyc-cycle");
+      const w = 760, h = 220, pL = 34, pR = 20, pT = 18, pB = 26;
+      const xp = (hr) => pL + (hr / 23) * (w - pL - pR);
+      const yr = (r) => h - pB - ((r - 0.15) / 0.45) * (h - pT - pB);
+      const ym = (m) => h - pB - ((m - 0.35) / 1.35) * (h - pT - pB);
+      const rPts = DATA.nyc.map((d) => `${xp(d.h).toFixed(1)},${yr(d.rho).toFixed(1)}`).join(" ");
+      const mPts = DATA.nyc.map((d) => `${xp(d.h).toFixed(1)},${ym(d.mult).toFixed(1)}`).join(" ");
+
+      function draw(hr) {
+        const d = DATA.nyc[hr] || DATA.nyc[17], cx = xp(hr);
+        svg.innerHTML = `
+          <line x1="${pL}" y1="${h - pB}" x2="${w - pR}" y2="${h - pB}" stroke="rgba(15,23,42,0.15)" />
+          <line x1="${pL}" y1="${pT}" x2="${pL}" y2="${h - pB}" stroke="rgba(15,23,42,0.15)" />
+          <polyline fill="none" stroke="#059669" stroke-width="3" points="${rPts}" />
+          <polyline fill="none" stroke="#E11D48" stroke-width="2.2" stroke-dasharray="6 4" points="${mPts}" />
+          <line x1="${cx.toFixed(1)}" y1="${pT}" x2="${cx.toFixed(1)}" y2="${h - pB}" stroke="#0052FF" stroke-width="2" />
+          <circle cx="${cx.toFixed(1)}" cy="${yr(d.rho).toFixed(1)}" r="6" fill="#059669" />
+          <circle cx="${cx.toFixed(1)}" cy="${ym(d.mult).toFixed(1)}" r="6" fill="#E11D48" />
+          <text x="${pL}" y="${h - 8}" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">00:00</text>
+          <text x="${xp(6)}" y="${h - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">06:00</text>
+          <text x="${xp(12)}" y="${h - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">12:00</text>
+          <text x="${xp(17)}" y="${h - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#0052FF" font-weight="700">17:00</text>
+          <text x="${w - pR}" y="${h - 8}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#64748B">23:00</text>
+        `;
+        q("#nyc-hr").textContent = String(hr).padStart(2, "0") + ":00";
+        q("#nyc-rho").textContent = (d.rho * 100).toFixed(1) + "%";
+        q("#nyc-mult").textContent = d.mult.toFixed(2) + "×";
+      }
+      rng.addEventListener("input", () => draw(parseInt(rng.value, 10)));
+      play.addEventListener("click", () => {
+        if (nycTimer) { clearInterval(nycTimer); nycTimer = null; play.textContent = "\u25B6 Play 24h Cycle"; }
+        else {
+          sound.ping(640, 0.06); play.textContent = "\u275A\u275A Pause Cycle";
+          nycTimer = setInterval(() => { const n = (parseInt(rng.value, 10) + 1) % 24; rng.value = String(n); draw(n); }, 280);
+        }
+      });
+      draw(17);
+    }
+
+    /* SLIDE 07 ANIMATED RL ENERGY COMPARISON BARS */
+    function initRlBars() {
+      const host = q("#rl-bars-host"), title = q("#rlbar-title");
+      const sets = {
+        nyc: {
+          title: "Measured Fleet Energy Burn (Real NYC 60 eps)",
+          rows: [
+            { label: "Pure Hungarian", mj: 183.83, note: "Baseline (0.0%)", col: "#0052FF" },
+            { label: "Double-Q v2 (NYC)", mj: 194.07, note: "+5.57% (Under Cap)", col: "#059669" },
+            { label: "Greedy FCFS", mj: 187.99, note: "+2.26% (+14.8 s slow)", col: "#64748B" },
+            { label: "MEXCLP Heuristic", mj: 310.68, note: "+69.00% (Severe Bloat)", col: "#E11D48" },
+          ],
+        },
+        burst: {
+          title: "Measured Fleet Energy Burn (Pre-Traffic burst_eval)",
+          rows: [
+            { label: "Pure Hungarian", mj: 224.71, note: "Baseline (0.0%)", col: "#0052FF" },
+            { label: "Double-Q v2 (NYC Norm)", mj: 226.22, note: "+0.67% (Under Cap)", col: "#059669" },
+            { label: "Double-Q v1 (Unscaled)", mj: 293.63, note: "+30.67% (Cap Breached)", col: "#E11D48" },
+            { label: "MEXCLP Heuristic", mj: 296.24, note: "+31.83% (Cap Breached)", col: "#D97706" },
+          ],
+        },
+      };
+      function draw(k) {
+        const s = sets[k] || sets.nyc;
+        if (title) title.textContent = s.title;
+        const maxMj = 325;
+        host.innerHTML = s.rows.map((r) => `
+          <div class="rl-meter-row">
+            <strong style="color:var(--ink);">${r.label}</strong>
+            <div class="rl-meter-track">
+              <div class="rl-meter-fill" style="width:${((r.mj / maxMj) * 100).toFixed(1)}%;background:${r.col};"></div>
+            </div>
+            <span style="text-align:right;color:${r.col};font-weight:700;">${r.mj.toFixed(1)} MJ · ${r.note}</span>
+          </div>
+        `).join("");
+      }
+      qa("[data-rlbar]").forEach((b) => b.addEventListener("click", () => {
+        qa("[data-rlbar]").forEach((x) => x.classList.toggle("is-active", x === b));
+        draw(b.getAttribute("data-rlbar"));
+        sound.ping(600, 0.07);
+      }));
+      draw("nyc");
+    }
+
+    /* SLIDE 08 LIVE LIMITATION L13 PARTICLE PHYSICS CANVAS */
+    function initL13() {
+      let mode = "onscene";
+      const cv = q("#canvas-l13"), ctx = cv ? cv.getContext("2d") : null;
+      const units = Array.from({ length: 12 }, (_, i) => ({
+        x: 60 + (i % 4) * 115, y: 55 + Math.floor(i / 4) * 80,
+        ox: 60 + (i % 4) * 115, oy: 55 + Math.floor(i / 4) * 80, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7,
+      }));
+      qa("[data-eqsim]").forEach((b) => {
+        b.addEventListener("click", () => {
+          qa("[data-eqsim]").forEach((x) => x.classList.toggle("is-active", x === b));
+          mode = b.getAttribute("data-eqsim");
+          const badge = q("#l13-badge"), note = q("#l13-note");
+          if (mode === "onscene") {
+            badge.textContent = "Natural Coverage"; badge.className = "tag tag--emerald";
+            note.innerHTML = `<strong style="color:var(--cobalt);">Production Recommendation:</strong> Vehicles finish calls scattered across Manhattan demand nodes—deadheading adds mid-edge lag (I1) and +6.97 s latency. Deploy <strong>pure Hungarian (&Delta;=5.0 s, &mu;=2.0)</strong>.`;
+          } else {
+            badge.textContent = "Sink Clustering Drain"; badge.className = "tag tag--vermilion";
+            note.innerHTML = `<strong style="color:var(--vermilion);">Hospital-Sink Regime:</strong> Transporting every incident back to fixed center hubs empties outer zones—this is where speculative repositioning helps.`;
+          }
+          sound.ping(mode === "onscene" ? 640 : 320, 0.08);
+        });
+      });
+
+      function animL13() {
+        if (ctx && cur === 7) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          const cx = 240, cy = 135;
+          if (mode === "sink") {
+            ctx.fillStyle = "rgba(225,29,72,0.12)"; ctx.strokeStyle = "#E11D48"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#E11D48"; ctx.font = "700 10px JetBrains Mono, monospace"; ctx.textAlign = "center";
+            ctx.fillText("SINK HUB", cx, cy + 3);
+          }
+          units.forEach((u) => {
+            const tx = mode === "sink" ? cx : u.ox;
+            const ty = mode === "sink" ? cy : u.oy;
+            u.x += (tx - u.x) * 0.03 + u.vx;
+            u.y += (ty - u.y) * 0.03 + u.vy;
+            if (Math.hypot(u.x - tx, u.y - ty) > 28) { u.vx *= -1; u.vy *= -1; }
+            ctx.beginPath(); ctx.arc(u.x, u.y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = mode === "sink" ? "#E11D48" : "#059669"; ctx.fill();
+          });
+        }
+        requestAnimationFrame(animL13);
+      }
+      requestAnimationFrame(animL13);
+    }
+
+    /* SLIDE 09 VERDICTS & KNEE TABLE */
+    function initVerdicts() {
+      function render(k) {
+        const s = DATA.studies[k];
+        q("#v-k20-body").innerHTML = s.arms.map((a) => `
+          <tr class="${a.name === "hungarian" ? "is-win" : ""}">
+            <td>${a.name}</td><td>${a.mean.toFixed(2)} s</td><td>${a.wmean.toFixed(2)} s</td>
+            <td>${a.sla.toFixed(2)}%</td><td>${a.mj.toFixed(2)} MJ</td>
+          </tr>
+        `).join("");
+        q("#v-summary").innerHTML = `
+          <div><span class="tag tag--emerald" style="text-transform:none;">${s.h1}</span></div>
+          <div><span class="tag tag--vermilion" style="text-transform:none;">${s.h2}</span></div>
+          <div><span class="tag tag--cobalt" style="text-transform:none;">H3 CONFIRMED: 5 / 5 Deterministic SHA Scenarios · 0 Violations</span></div>
+        `;
+      }
+      qa("[data-study]").forEach((b) => b.addEventListener("click", () => {
+        qa("[data-study]").forEach((x) => x.classList.toggle("is-active", x === b));
+        render(b.getAttribute("data-study")); sound.ping(640, 0.07);
+      }));
+      q("#v-sweep-body").innerHTML = DATA.sweep.map((r) => `
+        <tr class="${r.d === 5 && r.m === 2.0 ? "is-knee" : ""}">
+          <td>${r.d.toFixed(1)} s</td><td>${r.m.toFixed(1)}</td><td>${r.mean.toFixed(2)} s</td>
+          <td>${r.sla.toFixed(2)}%</td><td>${r.mj.toFixed(3)} MJ</td>
+        </tr>
+      `).join("");
+      render("nyc");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initDeck();
+      startHeroCanvas();
+      initCost();
+      initSearch();
+      initBipartite();
+      initInvariants();
+      initNyc();
+      initRlBars();
+      initL13();
+      initVerdicts();
+    });
+  })();
+  </script>
+</body>
+</html>
